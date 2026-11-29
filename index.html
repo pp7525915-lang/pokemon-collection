@@ -391,7 +391,7 @@ html{scroll-behavior:auto}
 .comparison-value{font-weight:700}
 .comparison-empty{text-align:center;padding:22px;opacity:.7}
 @media(max-width:700px){.comparison-tools{grid-template-columns:1fr}.comparison-vs{text-align:center;padding:0}.comparison-grid{grid-template-columns:1fr}.comparison-row{grid-template-columns:1fr 1fr 1fr;font-size:13px}}
-.team-builder-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.team-builder-select label{display:block;font-size:11px;font-weight:bold;color:var(--muted);margin:0 0 4px}.team-builder-select select{width:100%;box-sizing:border-box}.team-builder-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.team-builder-card{border:1px solid var(--border);background:var(--surface-soft);border-radius:14px;padding:12px}.team-builder-card h3{margin:0 0 7px;font-size:14px}.team-builder-pokemon{display:flex;align-items:center;gap:10px}.team-builder-pokemon img{width:58px;height:58px;object-fit:contain}.team-builder-types{font-size:12px;color:var(--muted);margin-top:2px}.team-builder-chip{display:inline-block;padding:5px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:11px;font-weight:bold;margin:3px}.team-builder-threat{font-weight:bold;color:#b91c1c}.team-builder-safe{font-weight:bold;color:#047857}.team-builder-empty{padding:16px;border:1px dashed var(--border);border-radius:14px;color:var(--muted);text-align:center}@media(max-width:700px){.team-builder-tools{grid-template-columns:1fr}.team-builder-summary{grid-template-columns:1fr}}
+.moves-database-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.moves-database-tools label{font-size:11px;margin:0 0 4px;color:var(--muted)}.moves-database-tools input,.moves-database-tools select{font-size:14px}.moves-database-result{display:grid;gap:10px;margin-top:12px}.moves-database-card{border:1px solid var(--border);border-radius:16px;background:var(--surface-soft);padding:12px}.moves-database-card h3{margin:0 0 5px;font-size:16px}.moves-database-meta{font-size:11px;color:var(--muted);margin-bottom:8px}.moves-database-group{display:grid;gap:5px;margin-top:8px}.moves-database-group-title{font-size:11px;font-weight:bold;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.moves-database-chip{display:inline-block;padding:6px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:12px;margin:2px}.moves-database-empty{padding:16px;border:1px dashed var(--border);border-radius:14px;color:var(--muted);text-align:center}@media(max-width:599px){.moves-database-tools{grid-template-columns:1fr}}.team-builder-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.team-builder-select label{display:block;font-size:11px;font-weight:bold;color:var(--muted);margin:0 0 4px}.team-builder-select select{width:100%;box-sizing:border-box}.team-builder-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.team-builder-card{border:1px solid var(--border);background:var(--surface-soft);border-radius:14px;padding:12px}.team-builder-card h3{margin:0 0 7px;font-size:14px}.team-builder-pokemon{display:flex;align-items:center;gap:10px}.team-builder-pokemon img{width:58px;height:58px;object-fit:contain}.team-builder-types{font-size:12px;color:var(--muted);margin-top:2px}.team-builder-chip{display:inline-block;padding:5px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:11px;font-weight:bold;margin:3px}.team-builder-threat{font-weight:bold;color:#b91c1c}.team-builder-safe{font-weight:bold;color:#047857}.team-builder-empty{padding:16px;border:1px dashed var(--border);border-radius:14px;color:var(--muted);text-align:center}@media(max-width:700px){.team-builder-tools{grid-template-columns:1fr}.team-builder-summary{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -417,6 +417,7 @@ html{scroll-behavior:auto}
 <button class="menu-item" type="button" onclick="toggleTheme();closeMenu()">⚙️ Settings<small>Theme &amp; appearance</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('dataUpdates')">🔄 Data Updates<small>Refresh Pokémon content</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('comparison')">⚖️ Compare Pokémon<small>Compare two Pokémon</small></button>
+<button class="menu-item" type="button" onclick="openMenuSection('movesDatabase')">⚡ Moves Database<small>Browse Pokémon GO moves</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('teamBuilder')">🥊 GBL Team Builder<small>Build a 3-Pokémon battle team</small></button>
 <button class="menu-item coming-soon" type="button" disabled>🛠️ More Tools<small>Coming as Dex Go grows</small></button>
 <button class="menu-item coming-soon" type="button" disabled>ℹ️ About Dex Go<small>Coming soon</small></button>
@@ -478,6 +479,18 @@ html{scroll-behavior:auto}
 <div class="team-builder-select"><label for="teamBuilderPokemonC">Closer</label><select id="teamBuilderPokemonC"></select></div>
 </div>
 <div id="teamBuilderResult"></div>
+</div>
+</section>
+<section id="movesDatabase" class="panel-section">
+<div class="panel">
+<div class="section-heading"><div><span class="home-kicker">Pokémon GO Battle Data</span><h2>⚡ Moves Database</h2><p>Browse the current Pokémon GO Fast and Charged Move pools by Pokémon and form.</p></div></div>
+<div class="moves-database-tools">
+<div><label for="movesDatabasePokemon">Pokémon</label><select id="movesDatabasePokemon"><option value="">All Pokémon</option></select></div>
+<div><label for="movesDatabaseType">Move Type</label><select id="movesDatabaseType"><option value="">All Moves</option><option value="fast">Fast Moves</option><option value="charged">Charged Moves</option></select></div>
+<div><label for="movesDatabaseSearch">Search Move</label><input id="movesDatabaseSearch" type="search" placeholder="Search move name"></div>
+</div>
+<div id="movesDatabaseStatus" class="message" style="display:block">Loading move data...</div>
+<div id="movesDatabaseResult" class="moves-database-result"></div>
 </div>
 </section>
 <section id="comparison" class="panel-section">
@@ -749,6 +762,10 @@ return;
 if(sectionId==="teamBuilder"){
 showSection("teamBuilder");
 closeMenu();
+loadMovesDatabase();
+document.getElementById("movesDatabasePokemon")?.addEventListener("change",renderMovesDatabase);
+document.getElementById("movesDatabaseType")?.addEventListener("change",renderMovesDatabase);
+document.getElementById("movesDatabaseSearch")?.addEventListener("input",renderMovesDatabase);
 populateTeamBuilderSelectors();
 return;
 }
@@ -1338,6 +1355,69 @@ el.value=ownedIds.includes(Number(previous))?previous:String(ownedIds[Math.min(i
 });
 renderTeamBuilder();
 }
+let movesDatabaseData=null;
+let movesDatabaseRequestToken=0;
+
+function renderMovesDatabase(){
+const result=document.getElementById("movesDatabaseResult");
+const status=document.getElementById("movesDatabaseStatus");
+const pokemonFilter=document.getElementById("movesDatabasePokemon");
+const typeFilter=document.getElementById("movesDatabaseType");
+const searchInput=document.getElementById("movesDatabaseSearch");
+if(!result||!pokemonFilter||!typeFilter||!searchInput)return;
+const query=String(searchInput.value||"").trim().toLowerCase();
+const selectedPokemon=String(pokemonFilter.value||"");
+const selectedType=String(typeFilter.value||"");
+const rows=Array.isArray(movesDatabaseData)?movesDatabaseData:[];
+const filtered=rows.filter(item=>{
+if(selectedPokemon&&String(item.pokemon_id)!==selectedPokemon)return false;
+if(!query)return true;
+return [...(item.fast_moves||[]),...(item.charged_moves||[]),...(item.elite_fast_moves||[]),...(item.elite_charged_moves||[])].some(move=>String(move).toLowerCase().includes(query));
+}).filter(item=>{
+if(!selectedType)return true;
+if(selectedType==="fast")return (item.fast_moves||[]).length||(item.elite_fast_moves||[]).length;
+return (item.charged_moves||[]).length||(item.elite_charged_moves||[]).length;
+});
+if(!filtered.length){
+result.innerHTML='<div class="moves-database-empty">No Pokémon or moves match your filters.</div>';
+return;
+}
+result.innerHTML=filtered.slice(0,100).map(item=>{
+const pokemon=pokemonList.find(p=>Number(p.id)===Number(item.pokemon_id));
+const name=formatPokemonName(pokemon?.name||("pokemon-"+item.pokemon_id));
+const form=String(item.form||"Normal");
+const fast=[...(item.fast_moves||[]),...(item.elite_fast_moves||[]).map(move=>move+" (Elite TM)")];
+const charged=[...(item.charged_moves||[]),...(item.elite_charged_moves||[]).map(move=>move+" (Elite TM)")];
+const renderGroup=(title,moves)=>moves.length?'<div class="moves-database-group"><div class="moves-database-group-title">'+title+' · '+moves.length+'</div><div>'+moves.map(move=>'<span class="moves-database-chip">'+move+'</span>').join("")+'</div></div>':"";
+return '<div class="moves-database-card"><h3>'+name+'</h3><div class="moves-database-meta">#'+String(item.pokemon_id).padStart(3,"0")+' · '+form+'</div>'+renderGroup("Fast Moves",fast)+renderGroup("Charged Moves",charged)+'</div>';
+}).join("");
+if(filtered.length>100){
+result.innerHTML+='<div class="moves-database-empty">Showing the first 100 matching entries. Use the filters to narrow the list.</div>';
+}
+}
+
+async function loadMovesDatabase(){
+const result=document.getElementById("movesDatabaseResult");
+const status=document.getElementById("movesDatabaseStatus");
+const pokemonFilter=document.getElementById("movesDatabasePokemon");
+if(!result||!status||!pokemonFilter)return;
+const requestToken=++movesDatabaseRequestToken;
+status.style.display="block";
+status.textContent="Loading move data...";
+const data=await loadPokemonGoMovesData();
+if(requestToken!==movesDatabaseRequestToken)return;
+movesDatabaseData=data;
+const previous=String(pokemonFilter.value||"");
+const ids=[...new Set(data.map(item=>Number(item.pokemon_id)).filter(Boolean))].sort((a,b)=>a-b);
+pokemonFilter.innerHTML='<option value="">All Pokémon</option>'+ids.map(id=>{
+const pokemon=pokemonList.find(p=>Number(p.id)===id);
+return '<option value="'+id+'">#'+String(id).padStart(3,"0")+' '+formatPokemonName(pokemon?.name||("pokemon-"+id))+'</option>';
+}).join("");
+if(ids.map(String).includes(previous))pokemonFilter.value=previous;
+status.textContent=data.length+" Pokémon move entries loaded from the current Pokémon GO move data.";
+renderMovesDatabase();
+}
+
 async function fetchTeamBuilderPokemon(pokemonId){
 const key=String(pokemonId);
 if(dexGoTeamBuilderCache[key])return dexGoTeamBuilderCache[key];
