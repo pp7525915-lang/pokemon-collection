@@ -1339,7 +1339,7 @@ const result={id:data.id,name:formatPokemonName(data.name),types,attack:stats.at
 dexGoComparisonCache[key]=result;return result;
 }
 function comparisonValue(value){return value===0?"—":String(value)}
-async async function renderPokemonComparison(){
+async function renderPokemonComparison(){
 const renderToken=++dexGoComparisonRenderToken;
 const result=document.getElementById("comparisonResult"),a=document.getElementById("comparisonPokemonA"),b=document.getElementById("comparisonPokemonB");
 if(!result||!a||!b||!a.value||!b.value)return;
