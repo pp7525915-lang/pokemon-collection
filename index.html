@@ -391,6 +391,7 @@ html{scroll-behavior:auto}
 .comparison-value{font-weight:700}
 .comparison-empty{text-align:center;padding:22px;opacity:.7}
 @media(max-width:700px){.comparison-tools{grid-template-columns:1fr}.comparison-vs{text-align:center;padding:0}.comparison-grid{grid-template-columns:1fr}.comparison-row{grid-template-columns:1fr 1fr 1fr;font-size:13px}}
+.team-builder-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.team-builder-select label{display:block;font-size:11px;font-weight:bold;color:var(--muted);margin:0 0 4px}.team-builder-select select{width:100%;box-sizing:border-box}.team-builder-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.team-builder-card{border:1px solid var(--border);background:var(--surface-soft);border-radius:14px;padding:12px}.team-builder-card h3{margin:0 0 7px;font-size:14px}.team-builder-pokemon{display:flex;align-items:center;gap:10px}.team-builder-pokemon img{width:58px;height:58px;object-fit:contain}.team-builder-types{font-size:12px;color:var(--muted);margin-top:2px}.team-builder-chip{display:inline-block;padding:5px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:11px;font-weight:bold;margin:3px}.team-builder-threat{font-weight:bold;color:#b91c1c}.team-builder-safe{font-weight:bold;color:#047857}.team-builder-empty{padding:16px;border:1px dashed var(--border);border-radius:14px;color:var(--muted);text-align:center}@media(max-width:700px){.team-builder-tools{grid-template-columns:1fr}.team-builder-summary{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -416,6 +417,7 @@ html{scroll-behavior:auto}
 <button class="menu-item" type="button" onclick="toggleTheme();closeMenu()">⚙️ Settings<small>Theme &amp; appearance</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('dataUpdates')">🔄 Data Updates<small>Refresh Pokémon content</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('comparison')">⚖️ Compare Pokémon<small>Compare two Pokémon</small></button>
+<button class="menu-item" type="button" onclick="openMenuSection('teamBuilder')">🥊 GBL Team Builder<small>Build a 3-Pokémon battle team</small></button>
 <button class="menu-item coming-soon" type="button" disabled>🛠️ More Tools<small>Coming as Dex Go grows</small></button>
 <button class="menu-item coming-soon" type="button" disabled>ℹ️ About Dex Go<small>Coming soon</small></button>
 </div>
@@ -465,6 +467,17 @@ html{scroll-behavior:auto}
 </div>
 <div class="account-actions"><button class="primary-btn" type="button" onclick="refreshPokemonData()">🔄 Refresh Pokémon Data</button></div>
 <div id="dataUpdateMessage" class="message" role="status" aria-live="polite"></div>
+</div>
+</section>
+<section id="teamBuilder" class="panel-section">
+<div class="panel">
+<div class="section-heading"><div><span class="home-kicker">GO Battle League</span><h2>🥊 GBL Team Builder</h2><p>Build a 3-Pokémon team from your My Pokémon collection and check shared weaknesses and type coverage.</p></div></div>
+<div class="team-builder-tools">
+<div class="team-builder-select"><label for="teamBuilderPokemonA">Lead Pokémon</label><select id="teamBuilderPokemonA"></select></div>
+<div class="team-builder-select"><label for="teamBuilderPokemonB">Safe Swap</label><select id="teamBuilderPokemonB"></select></div>
+<div class="team-builder-select"><label for="teamBuilderPokemonC">Closer</label><select id="teamBuilderPokemonC"></select></div>
+</div>
+<div id="teamBuilderResult"></div>
 </div>
 </section>
 <section id="comparison" class="panel-section">
@@ -731,6 +744,12 @@ if(sectionId==="pokedex"){showSection("pokedex");closeMenu();return;}
 if(sectionId==="dataUpdates"){
 showSection("dataUpdates");
 closeMenu();
+return;
+}
+if(sectionId==="teamBuilder"){
+showSection("teamBuilder");
+closeMenu();
+populateTeamBuilderSelectors();
 return;
 }
 if(sectionId==="comparison"){
@@ -1295,6 +1314,88 @@ return updateFormArtworkImage(imageElement,pokemon,form,shiny);
 }
 let pokemonList=[],selectedPokemon=null,editingId=null;
 
+const dexGoTeamBuilderCache={};
+const dexGoComparisonCache={};
+function getTeamBuilderOwnedIds(){
+return [...new Set(getCollection().map(item=>Number(item.pokemonId)).filter(id=>Number.isFinite(id)&&id>0))].sort((a,b)=>a-b);
+}
+function populateTeamBuilderSelectors(){
+const ids=["teamBuilderPokemonA","teamBuilderPokemonB","teamBuilderPokemonC"].map(id=>document.getElementById(id));
+if(ids.some(el=>!el))return;
+const ownedIds=getTeamBuilderOwnedIds();
+if(!ownedIds.length){
+ids.forEach(el=>{el.innerHTML='<option value="">No Pokémon in My Pokémon</option>';el.disabled=true;});
+const result=document.getElementById("teamBuilderResult");
+if(result)result.innerHTML='<div class="team-builder-empty">Add Pokémon to My Pokémon before building a GBL team.</div>';
+return;
+}
+const names=new Map((Array.isArray(pokemonList)?pokemonList:[]).map(pokemon=>[Number(pokemon.id),formatPokemonName(pokemon.name)]));
+const options=ownedIds.map(id=>'<option value="'+id+'">#'+String(id).padStart(3,"0")+" — "+(names.get(id)||("Pokémon #"+String(id).padStart(3,"0")))+"</option>").join("");
+ids.forEach((el,index)=>{
+const previous=el.value;
+el.innerHTML=options;
+el.disabled=false;
+el.value=ownedIds.includes(Number(previous))?previous:String(ownedIds[Math.min(index,ownedIds.length-1)]);
+});
+renderTeamBuilder();
+}
+async function fetchTeamBuilderPokemon(pokemonId){
+const key=String(pokemonId);
+if(dexGoTeamBuilderCache[key])return dexGoTeamBuilderCache[key];
+const response=await fetch("https://pokeapi.co/api/v2/pokemon/"+encodeURIComponent(key));
+if(!response.ok)throw new Error("PokéAPI team builder request failed");
+const data=await response.json();
+const types=(data.types||[]).sort((a,b)=>a.slot-b.slot).map(item=>formatPokemonName(item.type.name));
+const result={id:data.id,name:formatPokemonName(data.name),types,artwork:data.sprites?.other?.["official-artwork"]?.front_default};
+dexGoTeamBuilderCache[key]=result;
+return result;
+}
+async function renderTeamBuilder(){
+const result=document.getElementById("teamBuilderResult");
+const ids=["teamBuilderPokemonA","teamBuilderPokemonB","teamBuilderPokemonC"].map(id=>document.getElementById(id));
+if(!result||ids.some(el=>!el)||ids.some(el=>!el.value))return;
+const selectedIds=ids.map(el=>Number(el.value));
+result.innerHTML='<div class="team-builder-empty">Loading team analysis…</div>';
+try{
+const team=await Promise.all(selectedIds.map(fetchTeamBuilderPokemon));
+const typeNames=Object.keys(typeChart);
+const weakCounts={};
+const resistCounts={};
+team.forEach(pokemon=>{
+const weaknesses=new Set(),resistances=new Set();
+pokemon.types.forEach(type=>{
+const chart=typeChart[type];
+if(chart){
+chart.weaknesses.forEach(x=>weaknesses.add(x));
+chart.resistances.forEach(x=>resistances.add(x));
+}
+});
+weaknesses.forEach(type=>weakCounts[type]=(weakCounts[type]||0)+1);
+resistances.forEach(type=>resistCounts[type]=(resistCounts[type]||0)+1);
+});
+const sharedWeaknesses=typeNames.filter(type=>(weakCounts[type]||0)>=2).sort((a,b)=>(weakCounts[b]||0)-(weakCounts[a]||0));
+const coveredTypes=[];
+team.forEach(pokemon=>pokemon.types.forEach(attackType=>{
+if(!coveredTypes.includes(attackType))coveredTypes.push(attackType);
+}));
+const coverageTargets=typeNames.filter(defenderType=>{
+return coveredTypes.some(attackType=>{
+const chart=typeChart[defenderType];
+return chart&&chart.weaknesses.includes(attackType);
+});
+});
+const ownedLabel=(id)=>formatPokemonName((pokemonList.find(p=>Number(p.id)===id)||{}).name||("Pokémon #"+String(id).padStart(3,"0")));
+result.innerHTML='<div class="team-builder-summary">'+
+team.map((pokemon,index)=>'<div class="team-builder-card"><div class="team-builder-pokemon"><img src="'+(pokemon.artwork||getPokemonArtwork({pokemonId:pokemon.id}))+'" alt="'+pokemon.name+'"><div><strong>'+["Lead","Safe Swap","Closer"][index]+'</strong><div>'+pokemon.name+'</div><div class="team-builder-types">'+pokemon.types.join(" / ")+'</div></div></div></div>').join("")+
+'<div class="team-builder-card"><h3>⚠️ Shared Weaknesses</h3>'+ (sharedWeaknesses.length?sharedWeaknesses.map(type=>'<span class="team-builder-chip team-builder-threat">'+type+' × '+weakCounts[type]+'</span>').join(""):'<span class="team-builder-safe">No type is a weakness for 2+ team members.</span>')+'</div>'+
+'<div class="team-builder-card"><h3>🎯 Team Coverage</h3>'+ (coverageTargets.length?coverageTargets.map(type=>'<span class="team-builder-chip">'+type+'</span>').join(""):'<span class="team-builder-safe">No obvious coverage targets yet.</span>')+'</div>'+
+'</div>'+
+'<div class="team-builder-card" style="margin-top:10px"><h3>ℹ️ Team Check</h3><div style="font-size:12px;color:var(--muted)">This builder uses Pokémon from My Pokémon and evaluates their current primary/secondary types. It is a quick type-balance helper, not a full PvP ranking simulator.</div></div>';
+}catch(error){
+console.error("Dex Go GBL team builder error:",error);
+result.innerHTML='<div class="team-builder-empty">Could not load team analysis. Please try again.</div>';
+}
+}
 const dexGoComparisonCache={};
 let dexGoComparisonRenderToken=0;
 function getComparisonCollectionStats(pokemonId){
@@ -3662,6 +3763,7 @@ fillPokemonSelect(pokemonList);
 renderPokemonBrowser();
 renderPokedex();
 populateComparisonSelectors();
+populateTeamBuilderSelectors();
 setPokemonDataStatus("Ready","Pokémon data is available.");
 }
 
@@ -4939,10 +5041,12 @@ button.textContent="🔍 Scan Screenshot";
 document.getElementById("pokemonScreenshot").addEventListener("change",previewPokemonScreenshot);
 document.addEventListener("change",function(event){
 if(event.target&&(event.target.id==="comparisonPokemonA"||event.target.id==="comparisonPokemonB"))renderPokemonComparison();
+if(event.target&&(event.target.id==="teamBuilderPokemonA"||event.target.id==="teamBuilderPokemonB"||event.target.id==="teamBuilderPokemonC"))renderTeamBuilder();
 });
 bindPokemonGoEventBranding();
 renderPokemonGoEventCostumeGallery();
 renderBackgroundGallery();
+populateTeamBuilderSelectors();
 dexGoRenderActivityLog();
 </script>
 </body>
