@@ -375,8 +375,7 @@ html{scroll-behavior:auto}
 </head>
 <body>
 <header><div class="theme-controls"><select id="themeSelect" class="theme-select" aria-label="Theme" onchange="setThemePreference(this.value)"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><select id="accentSelect" class="accent-select" aria-label="Accent color" onchange="setAccentPreference(this.value)"><option value="blue">Blue</option><option value="purple">Purple</option><option value="green">Green</option><option value="red">Red</option><option value="gold">Gold</option></select><button id="themeToggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button></div><h1>⚡ Dex Go</h1><p>Pokémon GO Collection Tracker</p></header>
-<nav><button type="button" onclick="showSection('pokedex',this)">📖 Pokédex</button>
-<button class="active" onclick="showSection('home',this)">Home</button>
+<nav><button class="active" onclick="showSection('home',this)">Home</button>
 <button onclick="showSection('add',this)">Add Pokémon</button>
 <button onclick="showSection('collection',this)">My Pokémon</button>
 <button onclick="showSection('stats',this)">Stats</button>
@@ -1604,7 +1603,7 @@ showSection("collection",document.querySelectorAll("nav button")[3]);
 selectedPokemon=pokemon;
 document.getElementById("pokemonSelect").value=String(pokemon.id);
 document.getElementById("pokemonSearch").value=formatPokemonName(pokemon.name);
-showSection("add",document.querySelectorAll("nav button")[1]);
+showSection("add",document.querySelectorAll("nav button")[3]);
 renderSelectedPokemonPreview();
 }
 };
@@ -1699,7 +1698,7 @@ if(pokemon.variant&&pokemon.variant!=="Normal")badges.push('<span class="home-fe
 else if(pokemon.form&&pokemon.form!=="Normal")badges.push('<span class="home-featured-badge">'+pokemon.form+'</span>');
 card.innerHTML='<img data-preferred-artwork="true" src="'+image+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-featured-number">#'+String(pokemon.pokemonId).padStart(3,"0")+'</div><h3>'+formatPokemonName(pokemon.name)+'</h3><div class="home-featured-meta"><span class="home-featured-badge">CP '+(pokemon.cp||0)+'</span><span class="home-featured-badge">'+stars+'</span>'+badges.join("")+'</div>';
 getPreferredPokemonArtwork(pokemon).then(url=>{const artwork=card.querySelector("[data-preferred-artwork]");if(url&&artwork)artwork.src=url;});
-card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[2]);
+card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[3]);
 card.style.cursor="pointer";
 grid.appendChild(card);
 });
@@ -1726,7 +1725,7 @@ const stars=getAppraisalStars(pokemon.attackIV,pokemon.defenseIV,pokemon.stamina
 const specialBadge=pokemon.shiny?"✨ Shiny":pokemon.lucky?"🍀 Lucky":pokemon.variant&&pokemon.variant!=="Normal"?pokemon.variant:pokemon.form&&pokemon.form!=="Normal"?pokemon.form:pokemon.costume?"👕 Costume":pokemon.event?"🎉 Event":pokemon.background?"🖼️ Background":"";
 card.innerHTML='<span class="home-insight-icon">'+icon+'</span><img data-preferred-artwork="true" src="'+getPokemonArtwork(pokemon)+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-insight-label">'+label+'</div><div class="home-insight-name">#'+String(pokemon.pokemonId).padStart(3,"0")+' '+formatPokemonName(pokemon.name)+'</div><div class="home-insight-meta">CP '+(pokemon.cp||0)+' • IV '+calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)+'% '+(stars||"0★")+(specialBadge?" • "+specialBadge:"")+'</div>';
 getPreferredPokemonArtwork(pokemon).then(url=>{const artwork=card.querySelector("[data-preferred-artwork]");if(url&&artwork)artwork.src=url;});
-card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[2]);
+card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[3]);
 box.appendChild(card);
 });
 }
@@ -3294,6 +3293,7 @@ const data=await response.json();
 pokemonList=data.results.map((pokemon,index)=>({id:index+1,name:pokemon.name}));
 fillPokemonSelect(pokemonList);
 renderPokemonBrowser();
+renderPokedex();
 }catch(error){
 pokemonSelect.innerHTML='<option value="">Could not load Pokémon</option>';
 console.error("Pokédex loading error:",error);
