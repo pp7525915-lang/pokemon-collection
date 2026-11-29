@@ -1443,7 +1443,7 @@ saveCollection(collection);
 dexGoAddActivity((editingId?"Updated ":"Added ")+formatPokemonName(pokemon.name),"✏️");
 document.getElementById("saveMessage").style.display="block";
 document.getElementById("saveMessage").textContent=`${pokemon.name} saved successfully!`;
-renderCollection();updateStats();
+renderCollection();updatePokedex();updateStats();
 setTimeout(()=>document.getElementById("saveMessage").style.display="none",2500);
 resetForm();
 }
@@ -1505,7 +1505,7 @@ if(!pokemon)return;
 if(!confirm(`Delete ${formatPokemonName(pokemon.name)} from your collection?`))return;
 saveCollection(collection.filter(item=>String(item.id)!==String(id)));
 dexGoAddActivity("Removed "+formatPokemonName(pokemon.name),"🗑️");
-renderCollection();updateStats();
+renderCollection();updatePokedex();updateStats();
 }
 
 function getGenerationInfo(pokemonId){
@@ -3697,6 +3697,7 @@ if(element){element.addEventListener("input",filterCollection);element.addEventL
 });
 
 renderCollection();
+updatePokedex();
 updateStats();
 
 function previewPokemonScreenshot(event){
