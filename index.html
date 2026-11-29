@@ -125,7 +125,7 @@ button{cursor:pointer}
   .clear-filters-btn{grid-column:1/-1}
 }
 /* Legacy filter defaults intentionally retained for compatibility; compact styles above override them. */
-.progress{width:100%;height:18px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin:10px 0 6px}.progress-bar{height:100%;width:0;background:#2563eb;transition:width .3s ease}.progress-text{font-size:14px;color:#6b7280}.generation-stats{display:grid;gap:10px}.generation-stat{padding:12px;background:#f3f4f6;border-radius:12px}.generation-header{display:flex;justify-content:space-between;gap:8px;font-weight:bold}.generation-percent{font-size:13px;color:#6b7280}
+.pokedex-progress-card{padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-soft);margin:12px 0}.pokedex-progress-top{display:flex;justify-content:space-between;gap:8px;font-size:14px}.pokedex-tools{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:8px;margin:12px 0}.pokedex-tools input,.pokedex-tools select{box-sizing:border-box;width:100%}.pokedex-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pokedex-card{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:14px;padding:10px;text-align:center;transition:transform .15s ease,border-color .15s ease}.pokedex-card:hover{transform:translateY(-2px);border-color:var(--primary)}.pokedex-card.missing{opacity:.72}.pokedex-card-art{height:92px;display:grid;place-items:center}.pokedex-card-art img{width:78px;height:78px;object-fit:contain}.pokedex-card-number{font-size:11px;color:var(--muted);font-weight:bold}.pokedex-card-name{font-size:14px;font-weight:bold;margin-top:2px}.pokedex-card-status{font-size:11px;margin-top:5px}@media(min-width:600px){.pokedex-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:599px){.pokedex-tools{grid-template-columns:1fr}}.progress{width:100%;height:18px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin:10px 0 6px}.progress-bar{height:100%;width:0;background:#2563eb;transition:width .3s ease}.progress-text{font-size:14px;color:#6b7280}.generation-stats{display:grid;gap:10px}.generation-stat{padding:12px;background:#f3f4f6;border-radius:12px}.generation-header{display:flex;justify-content:space-between;gap:8px;font-weight:bold}.generation-percent{font-size:13px;color:#6b7280}
 .generation-badge{display:inline-block;margin-top:4px;padding:5px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:13px;font-weight:bold}.generation-details{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.generation-detail{background:white;padding:8px;border-radius:10px;text-align:center}.generation-detail strong{display:block;font-size:18px}.generation-detail span{font-size:12px;color:#6b7280}@media (max-width:500px){.generation-details{grid-template-columns:1fr}}
 .edit-btn,.delete-btn{flex:1;border:0;padding:11px;border-radius:10px;font-weight:bold}
 .edit-btn{background:#dbeafe;color:#1d4ed8}
@@ -375,10 +375,9 @@ html{scroll-behavior:auto}
 </head>
 <body>
 <header><div class="theme-controls"><select id="themeSelect" class="theme-select" aria-label="Theme" onchange="setThemePreference(this.value)"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><select id="accentSelect" class="accent-select" aria-label="Accent color" onchange="setAccentPreference(this.value)"><option value="blue">Blue</option><option value="purple">Purple</option><option value="green">Green</option><option value="red">Red</option><option value="gold">Gold</option></select><button id="themeToggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button></div><h1>⚡ Dex Go</h1><p>Pokémon GO Collection Tracker</p></header>
-<nav>
-<button class="active" onclick="showSection('home',this)">Home</button>
+<nav><button class="active" onclick="showSection('home',this)">Home</button>
 <button onclick="showSection('add',this)">Add Pokémon</button>
-<button onclick="showSection('collection',this)">My Pokémon</button>
+<button onclick="showSection('collection',this)">My Pokémon</button><button onclick="showSection('pokedex',this)">📖 Pokédex</button>
 <button onclick="showSection('stats',this)">Stats</button>
 <button onclick="showSection('ranking',this)">🏆 Ranking</button>
 <button id="accountNavButton" onclick="showSection('account',this)">👤 Account</button>
@@ -581,6 +580,25 @@ html{scroll-behavior:auto}
 <div id="saveMessage" class="message"></div>
 </div>
 </section>
+<section id="pokedex">
+<div class="panel">
+<h2>📖 Dex Go Pokédex</h2>
+<p class="section-subtitle">Track every Pokémon from #001–#1025 and see what you own or are still missing.</p>
+<div class="pokedex-progress-card">
+<div class="pokedex-progress-top"><strong id="pokedexProgressText">0 / 1025 owned</strong><span id="pokedexProgressPercent">0%</span></div>
+<div class="progress"><div id="pokedexProgressBar" class="progress-bar"></div></div>
+</div>
+<div class="pokedex-tools">
+<input id="pokedexSearch" type="text" placeholder="🔎 Search Pokémon or Pokédex number" oninput="renderPokedex()">
+<select id="pokedexStatusFilter" onchange="renderPokedex()">
+<option value="all">All Pokémon</option>
+<option value="owned">✅ Owned</option>
+<option value="missing">❌ Missing</option>
+</select>
+</div>
+<div id="pokedexList" class="pokedex-grid"></div>
+</div>
+</section>
 <section id="collection">
 <div class="panel">
 <h2>My Pokémon</h2>
@@ -652,6 +670,7 @@ if(element)element.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function openMenuSection(sectionId){
 const navButtons=document.querySelectorAll("nav button");
+if(sectionId==="pokedex"){showSection("pokedex");closeMenu();return;}
 const targetIndex={home:0,add:1,collection:2,stats:3,ranking:4}[sectionId];
 if(targetIndex===undefined)return;
 showSection(sectionId,navButtons[targetIndex]);
@@ -1381,6 +1400,7 @@ if(!Array.isArray(imported))throw new Error("Invalid backup format");
 if(!confirm("Import this backup and replace your current collection?"))return;
 saveCollection(imported);
 renderCollection();
+updatePokedex();
 updateStats();
 showBackupMessage(imported.length+" Pokémon records restored successfully!");
 dexGoAddActivity("Imported "+imported.length+" Pokémon records","📥");
@@ -1423,7 +1443,7 @@ saveCollection(collection);
 dexGoAddActivity((editingId?"Updated ":"Added ")+formatPokemonName(pokemon.name),"✏️");
 document.getElementById("saveMessage").style.display="block";
 document.getElementById("saveMessage").textContent=`${pokemon.name} saved successfully!`;
-renderCollection();updateStats();
+renderCollection();updatePokedex();updateStats();
 setTimeout(()=>document.getElementById("saveMessage").style.display="none",2500);
 resetForm();
 }
@@ -1485,7 +1505,7 @@ if(!pokemon)return;
 if(!confirm(`Delete ${formatPokemonName(pokemon.name)} from your collection?`))return;
 saveCollection(collection.filter(item=>String(item.id)!==String(id)));
 dexGoAddActivity("Removed "+formatPokemonName(pokemon.name),"🗑️");
-renderCollection();updateStats();
+renderCollection();updatePokedex();updateStats();
 }
 
 function getGenerationInfo(pokemonId){
@@ -1533,6 +1553,62 @@ document.getElementById("formFilter").value="all";
 document.getElementById("variantFilter").value="all";
 
 renderCollection();
+}
+
+function renderPokedex(){
+const box=document.getElementById("pokedexList");
+if(!box)return;
+const search=String(document.getElementById("pokedexSearch")?.value||"").trim().toLowerCase();
+const status=document.getElementById("pokedexStatusFilter")?.value||"all";
+const collection=getCollection();
+const ownedIds=new Set(collection.map(item=>Number(item.pokemonId)).filter(id=>id>=1&&id<=1025));
+const totalOwned=ownedIds.size;
+const percent=Number(((totalOwned/1025)*100).toFixed(1));
+const progressText=document.getElementById("pokedexProgressText");
+const progressPercent=document.getElementById("pokedexProgressPercent");
+const progressBar=document.getElementById("pokedexProgressBar");
+if(progressText)progressText.textContent=totalOwned+" / 1025 owned";
+if(progressPercent)progressPercent.textContent=percent+"%";
+if(progressBar)progressBar.style.width=percent+"%";
+if(!Array.isArray(pokemonList)||pokemonList.length===0){
+box.innerHTML='<div class="panel"><p>Loading Pokédex...</p></div>';
+return;
+}
+const filtered=pokemonList.filter(pokemon=>{
+const id=Number(pokemon.id);
+const owned=ownedIds.has(id);
+if(status==="owned"&&!owned)return false;
+if(status==="missing"&&owned)return false;
+if(search){
+const name=formatPokemonName(pokemon.name).toLowerCase();
+if(!name.includes(search)&&!String(id).includes(search))return false;
+}
+return true;
+});
+box.innerHTML="";
+if(filtered.length===0){
+box.innerHTML='<div class="panel"><p>No Pokémon match your filters.</p></div>';
+return;
+}
+filtered.forEach(pokemon=>{
+const owned=ownedIds.has(Number(pokemon.id));
+const card=document.createElement("button");
+card.type="button";
+card.className="pokedex-card "+(owned?"owned":"missing");
+card.innerHTML='<div class="pokedex-card-art"><img src="'+getPokemonArtwork(pokemon)+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"></div><div class="pokedex-card-number">#'+String(pokemon.id).padStart(3,"0")+'</div><div class="pokedex-card-name">'+formatPokemonName(pokemon.name)+'</div><div class="pokedex-card-status">'+(owned?"✅ Owned":"❌ Missing")+'</div>';
+card.onclick=()=>{
+if(owned){
+showSection("collection",document.querySelectorAll("nav button")[3]);
+}else{
+selectedPokemon=pokemon;
+document.getElementById("pokemonSelect").value=String(pokemon.id);
+document.getElementById("pokemonSearch").value=formatPokemonName(pokemon.name);
+showSection("add",document.querySelectorAll("nav button")[3]);
+renderSelectedPokemonPreview();
+}
+};
+box.appendChild(card);
+});
 }
 
 function renderCollection(){
@@ -1622,7 +1698,7 @@ if(pokemon.variant&&pokemon.variant!=="Normal")badges.push('<span class="home-fe
 else if(pokemon.form&&pokemon.form!=="Normal")badges.push('<span class="home-featured-badge">'+pokemon.form+'</span>');
 card.innerHTML='<img data-preferred-artwork="true" src="'+image+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-featured-number">#'+String(pokemon.pokemonId).padStart(3,"0")+'</div><h3>'+formatPokemonName(pokemon.name)+'</h3><div class="home-featured-meta"><span class="home-featured-badge">CP '+(pokemon.cp||0)+'</span><span class="home-featured-badge">'+stars+'</span>'+badges.join("")+'</div>';
 getPreferredPokemonArtwork(pokemon).then(url=>{const artwork=card.querySelector("[data-preferred-artwork]");if(url&&artwork)artwork.src=url;});
-card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[2]);
+card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[3]);
 card.style.cursor="pointer";
 grid.appendChild(card);
 });
@@ -1649,10 +1725,14 @@ const stars=getAppraisalStars(pokemon.attackIV,pokemon.defenseIV,pokemon.stamina
 const specialBadge=pokemon.shiny?"✨ Shiny":pokemon.lucky?"🍀 Lucky":pokemon.variant&&pokemon.variant!=="Normal"?pokemon.variant:pokemon.form&&pokemon.form!=="Normal"?pokemon.form:pokemon.costume?"👕 Costume":pokemon.event?"🎉 Event":pokemon.background?"🖼️ Background":"";
 card.innerHTML='<span class="home-insight-icon">'+icon+'</span><img data-preferred-artwork="true" src="'+getPokemonArtwork(pokemon)+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-insight-label">'+label+'</div><div class="home-insight-name">#'+String(pokemon.pokemonId).padStart(3,"0")+' '+formatPokemonName(pokemon.name)+'</div><div class="home-insight-meta">CP '+(pokemon.cp||0)+' • IV '+calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)+'% '+(stars||"0★")+(specialBadge?" • "+specialBadge:"")+'</div>';
 getPreferredPokemonArtwork(pokemon).then(url=>{const artwork=card.querySelector("[data-preferred-artwork]");if(url&&artwork)artwork.src=url;});
-card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[2]);
+card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[3]);
 box.appendChild(card);
 });
 }
+function updatePokedex(){
+if(document.getElementById("pokedex"))renderPokedex();
+}
+
 function updateStats(){
 const collection=getCollection(),total=collection.length;
 const uniqueIds=[...new Set(collection.map(pokemon=>Number(pokemon.pokemonId)).filter(id=>id>=1&&id<=1025))];
@@ -3213,6 +3293,7 @@ const data=await response.json();
 pokemonList=data.results.map((pokemon,index)=>({id:index+1,name:pokemon.name}));
 fillPokemonSelect(pokemonList);
 renderPokemonBrowser();
+renderPokedex();
 }catch(error){
 pokemonSelect.innerHTML='<option value="">Could not load Pokémon</option>';
 console.error("Pokédex loading error:",error);
@@ -3616,6 +3697,7 @@ if(element){element.addEventListener("input",filterCollection);element.addEventL
 });
 
 renderCollection();
+updatePokedex();
 updateStats();
 
 function previewPokemonScreenshot(event){
