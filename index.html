@@ -1899,7 +1899,8 @@ const ownedPokemon=count?collection.find(item=>String(item.background||"").trim(
 const artwork=ownedPokemon?getPokemonArtwork(ownedPokemon):"https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/pokemon_icon_025_00.png";
 const card=document.createElement("div");
 card.className="background-gallery-card "+(count?"owned":"unowned");
-card.innerHTML='<div class="background-gallery-art" style="background:'+bg.theme+'"><img src="'+artwork+'" alt="Background preview"></div><div class="background-gallery-info"><div class="background-gallery-name">'+bg.name+'</div><div class="background-gallery-meta"><span>'+((bg.name.match(/20\\d{2}/)||["Special"])[0])+'</span><span>'+count+' record'+(count===1?"":"s")+'</span></div><div class="background-gallery-owned">'+(count?"✅ Collected":"❌ Missing")+'</div></div>';
+const backgroundStyle=bg.image?"background-image:url('"+bg.image+"');background-size:cover;background-position:center;":"background:"+bg.theme;
+card.innerHTML='<div class="background-gallery-art" style="'+backgroundStyle+'"><img src="'+artwork+'" alt="Background preview"></div><div class="background-gallery-info"><div class="background-gallery-name">'+bg.name+'</div><div class="background-gallery-meta"><span>'+((bg.name.match(/20\\d{2}/)||["Special"])[0])+'</span><span>'+count+' record'+(count===1?"":"s")+'</span></div><div class="background-gallery-owned">'+(count?"✅ Collected":"❌ Missing")+'</div></div>';
 grid.appendChild(card);
 });
 }
@@ -3635,19 +3636,19 @@ fillPokemonSelect(pokemonList.filter(pokemon=>pokemon.name.toLowerCase().include
 
 const specialBackgrounds=[
 {name:"10th Anniversary",theme:"linear-gradient(135deg,#f59e0b,#fef3c7 48%,#2563eb)"},
-{name:"9th Anniversary",theme:"linear-gradient(135deg,#2563eb,#93c5fd 48%,#fef3c7)"},
+{name:"9th Anniversary",image:"https://psoren.github.io/pogo-bg/img/bg/9thanniversary.jpg",theme:"linear-gradient(135deg,#2563eb,#93c5fd 48%,#fef3c7)"},
 {name:"Community Days 2026",theme:"linear-gradient(135deg,#166534,#86efac 48%,#fef3c7)"},
-{name:"GO Fest 2026 : Global",theme:"linear-gradient(135deg,#312e81,#7c3aed 50%,#f472b6)"},
-{name:"GO Fest 2026 : Mewtwo",theme:"linear-gradient(135deg,#312e81,#a78bfa 50%,#f5f3ff)"},
-{name:"GO Tour 2026 : Diamond",theme:"linear-gradient(135deg,#0f172a,#93c5fd 50%,#e0f2fe)"},
-{name:"GO Tour 2026 : Gold",theme:"linear-gradient(135deg,#78350f,#fbbf24 50%,#fef3c7)"},
-{name:"GO Tour 2026 : Mega",theme:"linear-gradient(135deg,#581c87,#c084fc 50%,#fce7f3)"},
-{name:"GO Tour 2026 : Pearl",theme:"linear-gradient(135deg,#475569,#e2e8f0 50%,#fff)"},
-{name:"GO Tour 2026 : Ruby",theme:"linear-gradient(135deg,#7f1d1d,#ef4444 50%,#fecaca)"},
-{name:"GO Tour 2026 : Sapphire",theme:"linear-gradient(135deg,#1e3a8a,#3b82f6 50%,#bfdbfe)"},
-{name:"GO Tour 2026 : Silver",theme:"linear-gradient(135deg,#334155,#cbd5e1 50%,#f8fafc)"},
-{name:"GO Tour 2026 : X",theme:"linear-gradient(135deg,#1e3a8a,#60a5fa 50%,#dbeafe)"},
-{name:"GO Tour 2026 : Y",theme:"linear-gradient(135deg,#7f1d1d,#f87171 50%,#fee2e2)"},
+{name:"GO Fest 2026 : Global",image:"https://psoren.github.io/pogo-bg/img/bg/gofest2026global.jpg",theme:"linear-gradient(135deg,#312e81,#7c3aed 50%,#f472b6)"},
+{name:"GO Fest 2026 : Mewtwo",image:"https://psoren.github.io/pogo-bg/img/bg/gofest2026mewtwo.jpg",theme:"linear-gradient(135deg,#312e81,#a78bfa 50%,#f5f3ff)"},
+{name:"GO Tour 2026 : Diamond",image:"https://psoren.github.io/pogo-bg/img/bg/gotour2026diamond.jpg",theme:"linear-gradient(135deg,#0f172a,#93c5fd 50%,#e0f2fe)"},
+{name:"GO Tour 2026 : Gold",image:"https://psoren.github.io/pogo-bg/img/bg/gotour2026gold.jpg",theme:"linear-gradient(135deg,#78350f,#fbbf24 50%,#fef3c7)"},
+{name:"GO Tour 2026 : Mega",image:"https://psoren.github.io/pogo-bg/img/bg/gotour2026mega.jpg",theme:"linear-gradient(135deg,#581c87,#c084fc 50%,#fce7f3)"},
+{name:"GO Tour 2026 : Pearl",image:"https://psoren.github.io/pogo-bg/img/bg/gotour2026pearl.jpg",theme:"linear-gradient(135deg,#475569,#e2e8f0 50%,#fff)"},
+{name:"GO Tour 2026 : Ruby",image:"https://psoren.github.io/pogo-bg/img/bg/gotour2026ruby.jpg",theme:"linear-gradient(135deg,#7f1d1d,#ef4444 50%,#fecaca)"},
+{name:"GO Tour 2026 : Sapphire",image:"https://psoren.github.io/pogo-bg/img/bg/gotour2026sapphire.jpg",theme:"linear-gradient(135deg,#1e3a8a,#3b82f6 50%,#bfdbfe)"},
+{name:"GO Tour 2026 : Silver",image:"https://psoren.github.io/pogo-bg/img/bg/gotour2026silver.jpg",theme:"linear-gradient(135deg,#334155,#cbd5e1 50%,#f8fafc)"},
+{name:"GO Tour 2026 : X",image:"https://psoren.github.io/pogo-bg/img/bg/gotour2026x.jpg",theme:"linear-gradient(135deg,#1e3a8a,#60a5fa 50%,#dbeafe)"},
+{name:"GO Tour 2026 : Y",image:"https://psoren.github.io/pogo-bg/img/bg/gotour2026y.jpg",theme:"linear-gradient(135deg,#7f1d1d,#f87171 50%,#fee2e2)"},
 {name:"GO Wild Area 2026",theme:"linear-gradient(135deg,#052e16,#16a34a 50%,#86efac)"},
 {name:"Dancing in The Moonlight",theme:"linear-gradient(135deg,#0f172a,#312e81 50%,#c4b5fd)"},
 {name:"Dia De Los Muertos 2026",theme:"linear-gradient(135deg,#7f1d1d,#f97316 50%,#facc15)"},
@@ -3656,7 +3657,7 @@ const specialBackgrounds=[
 {name:"Pokémon Horizons 2026",theme:"linear-gradient(135deg,#0c4a6e,#38bdf8 50%,#fef08a)"},
 {name:"Pokémon World Championships 2026",theme:"linear-gradient(135deg,#172554,#2563eb 50%,#f8fafc)"},
 {name:"Patterns of the Wild",theme:"linear-gradient(135deg,#14532d,#84cc16 50%,#fde68a)"},
-{name:"GO Fest 2025 : Ancients Recovered",theme:"linear-gradient(135deg,#422006,#a16207 50%,#fde68a)"},
+{name:"GO Fest 2025 : Ancients Recovered",image:"https://psoren.github.io/pogo-bg/img/bg/ancientsrecovered.jpg",theme:"linear-gradient(135deg,#422006,#a16207 50%,#fde68a)"},
 {name:"GO Fest 2025 : Dark Skies",theme:"linear-gradient(135deg,#111827,#4c1d95 50%,#312e81)"},
 {name:"GO Fest 2025 : Shield",theme:"linear-gradient(135deg,#1e3a8a,#60a5fa 50%,#dbeafe)"},
 {name:"GO Fest 2025 : Sword",theme:"linear-gradient(135deg,#7f1d1d,#ef4444 50%,#fee2e2)"},
@@ -3664,23 +3665,23 @@ const specialBackgrounds=[
 {name:"GO Tour 2025 : Black White",theme:"linear-gradient(135deg,#020617,#f8fafc 50%,#64748b)"},
 {name:"GO Tour 2025 : Enigma",theme:"linear-gradient(135deg,#312e81,#8b5cf6 50%,#f0abfc)"},
 {name:"GO Tour 2025 : White",theme:"linear-gradient(135deg,#f8fafc,#cbd5e1 50%,#94a3b8)"},
-{name:"GO Wild Area 2025",theme:"linear-gradient(135deg,#052e16,#15803d 50%,#a3e635)"},
+{name:"GO Wild Area 2025",image:"https://psoren.github.io/pogo-bg/img/bg/gowildarea2025.jpg",theme:"linear-gradient(135deg,#052e16,#15803d 50%,#a3e635)"},
 {name:"December Community Day 2024",theme:"linear-gradient(135deg,#0c4a6e,#38bdf8 50%,#f8fafc)"},
 {name:"Wild Area 2024",theme:"linear-gradient(135deg,#14532d,#65a30d 50%,#facc15)"},
-{name:"Delightful Days",theme:"linear-gradient(135deg,#0f766e,#5eead4 50%,#fef3c7)"},
+{name:"Delightful Days",image:"https://psoren.github.io/pogo-bg/img/bg/delightfuldays.jpg",theme:"linear-gradient(135deg,#0f766e,#5eead4 50%,#fef3c7)"},
 {name:"Duel Destiny",theme:"linear-gradient(135deg,#581c87,#a855f7 50%,#fbcfe8)"},
-{name:"Festival of Colors",theme:"linear-gradient(135deg,#dc2626,#facc15 35%,#22c55e 65%,#3b82f6)"},
-{name:"Might And Mastery",theme:"linear-gradient(135deg,#451a03,#ea580c 50%,#facc15)"},
-{name:"Pokémon Concierge",theme:"linear-gradient(135deg,#0f766e,#2dd4bf 50%,#fef3c7)"},
+{name:"Festival of Colors",image:"https://psoren.github.io/pogo-bg/img/bg/festivalofcolors.jpg",theme:"linear-gradient(135deg,#dc2626,#facc15 35%,#22c55e 65%,#3b82f6)"},
+{name:"Might And Mastery",image:"https://psoren.github.io/pogo-bg/img/bg/mightandmastery.jpg",theme:"linear-gradient(135deg,#451a03,#ea580c 50%,#facc15)"},
+{name:"Pokémon Concierge",image:"https://psoren.github.io/pogo-bg/img/bg/pokemonconcierge.jpg",theme:"linear-gradient(135deg,#0f766e,#2dd4bf 50%,#fef3c7)"},
 {name:"Radiance",theme:"linear-gradient(135deg,#f59e0b,#fde68a 50%,#fff7ed)"},
-{name:"Tales Of Transformation",theme:"linear-gradient(135deg,#581c87,#ec4899 50%,#f9a8d4)"},
+{name:"Tales Of Transformation",image:"https://psoren.github.io/pogo-bg/img/bg/talesoftransformation.jpg",theme:"linear-gradient(135deg,#581c87,#ec4899 50%,#f9a8d4)"},
 {name:"Team Leader Blue",theme:"linear-gradient(135deg,#1e3a8a,#3b82f6 50%,#bfdbfe)"},
 {name:"Team Leader Red",theme:"linear-gradient(135deg,#7f1d1d,#ef4444 50%,#fecaca)"},
 {name:"Team Leader Yellow",theme:"linear-gradient(135deg,#713f12,#eab308 50%,#fef08a)"},
 {name:"Ultra Wormhole",theme:"linear-gradient(135deg,#312e81,#7c3aed 50%,#06b6d4)"},
 {name:"Ultra-Wormhole Moon",theme:"linear-gradient(135deg,#111827,#312e81 50%,#94a3b8)"},
 {name:"Ultra-Wormhole Sun",theme:"linear-gradient(135deg,#7c2d12,#f59e0b 50%,#fde68a)"},
-{name:"GO Fest 2024: Wormhole",theme:"linear-gradient(135deg,#312e81,#7c3aed 50%,#06b6d4)"},
+{name:"GO Fest 2024: Wormhole",image:"https://psoren.github.io/pogo-bg/img/bg/gofest2024wormhole.jpg",theme:"linear-gradient(135deg,#312e81,#7c3aed 50%,#06b6d4)"},
 {name:"GO Fest 2024: New York",theme:"linear-gradient(135deg,#1e3a8a,#60a5fa 50%,#f8fafc)"},
 {name:"GO Fest 2024: Madrid",theme:"linear-gradient(135deg,#991b1b,#f87171 50%,#fde68a)"},
 {name:"GO Fest 2024: Sendai",theme:"linear-gradient(135deg,#166534,#4ade80 50%,#fef08a)"},
@@ -3700,11 +3701,11 @@ const specialBackgrounds=[
 {name:"City Safari 2025 Milan",theme:"linear-gradient(135deg,#166534,#4ade80 50%,#f8fafc)"},
 {name:"City Safari 2025 Santiago",theme:"linear-gradient(135deg,#7f1d1d,#ef4444 50%,#bfdbfe)"},
 {name:"Spring Blossom Festival 2025",theme:"linear-gradient(135deg,#166534,#4ade80 50%,#f9a8d4)"},
-{name:"Expo 2025 Osaka",theme:"linear-gradient(135deg,#0c4a6e,#38bdf8 50%,#fef08a)"},
+{name:"Expo 2025 Osaka",image:"https://psoren.github.io/pogo-bg/img/bg/expo2025-osaka.jpg",theme:"linear-gradient(135deg,#0c4a6e,#38bdf8 50%,#fef08a)"},
 {name:"Suita City 2025",theme:"linear-gradient(135deg,#0f766e,#5eead4 50%,#fef3c7)"},
-{name:"GO Fest 2025 Osaka",theme:"linear-gradient(135deg,#1e3a8a,#60a5fa 50%,#f8fafc)"},
-{name:"GO Fest 2025 Jersey City",theme:"linear-gradient(135deg,#7f1d1d,#ef4444 50%,#fecaca)"},
-{name:"GO Fest 2025 Paris",theme:"linear-gradient(135deg,#312e81,#a78bfa 50%,#fbcfe8)"},
+{name:"GO Fest 2025 Osaka",image:"https://psoren.github.io/pogo-bg/img/bg/gofest2025osaka.jpg",theme:"linear-gradient(135deg,#1e3a8a,#60a5fa 50%,#f8fafc)"},
+{name:"GO Fest 2025 Jersey City",image:"https://psoren.github.io/pogo-bg/img/bg/gofest2025jerseycity.jpg",theme:"linear-gradient(135deg,#7f1d1d,#ef4444 50%,#fecaca)"},
+{name:"GO Fest 2025 Paris",image:"https://psoren.github.io/pogo-bg/img/bg/gofest2025paris.jpg",theme:"linear-gradient(135deg,#312e81,#a78bfa 50%,#fbcfe8)"},
 {name:"City Safari 2025 Bangkok",theme:"linear-gradient(135deg,#0f766e,#2dd4bf 50%,#facc15)"},
 {name:"City Safari 2025 Amsterdam",theme:"linear-gradient(135deg,#166534,#4ade80 50%,#bfdbfe)"},
 {name:"City Safari 2025 Valencia",theme:"linear-gradient(135deg,#7f1d1d,#f97316 50%,#fde68a)"},
@@ -3724,6 +3725,10 @@ function getSpecialBackgroundTheme(name){
 const item=specialBackgrounds.find(bg=>bg.name===String(name||"").trim());
 return item?item.theme:"linear-gradient(135deg,#334155,#64748b 50%,#e2e8f0)";
 }
+function getSpecialBackgroundImage(name){
+const item=specialBackgrounds.find(bg=>bg.name===String(name||"").trim());
+return item?.image||"";
+}
 function populateSpecialBackgrounds(){
 const select=document.getElementById("backgroundPreset");
 if(!select)return;
@@ -3742,6 +3747,10 @@ preview.innerHTML='<div class="background-preview-empty">Select a Special Backgr
 return;
 }
 preview.style.background=getSpecialBackgroundTheme(name);
+const backgroundImage=getSpecialBackgroundImage(name);
+preview.style.backgroundImage=backgroundImage?"url('"+backgroundImage+"')":getSpecialBackgroundTheme(name);
+preview.style.backgroundSize=backgroundImage?"cover":"auto";
+preview.style.backgroundPosition=backgroundImage?"center":"";
 preview.innerHTML='<img id="backgroundPreviewPokemon" src="" alt="">';
 if(selectedPokemon){
 getPreferredPokemonArtwork({...selectedPokemon,shiny:document.getElementById("shiny").value==="true",costume:document.getElementById("costume").value.trim(),form:document.getElementById("pokemonForm").value,variant:document.getElementById("pokemonVariant").value}).then(url=>{
@@ -3768,7 +3777,8 @@ const variant=document.getElementById("pokemonVariant").value||"Normal";
 const costume=document.getElementById("costume").value.trim();
 const previewPokemon={...selectedPokemon,shiny:isShiny,form,variant,costume};
 const backgroundName=document.getElementById("background").value.trim();
-const backgroundStyle=backgroundName?"background:"+getSpecialBackgroundTheme(backgroundName)+";":"background:var(--surface-soft);"
+const backgroundImage=getSpecialBackgroundImage(backgroundName);
+const backgroundStyle=backgroundName?(backgroundImage?"background-image:url('"+backgroundImage+"');background-size:cover;background-position:center;":"background:"+getSpecialBackgroundTheme(backgroundName)+";"):"background:var(--surface-soft);"
 const image=getPokemonArtwork(previewPokemon);
 const artworkClass=variant.toLowerCase().replace(/[^a-z0-9]+/g,"-");
 const artworkLabel=costume?"👕 "+costume+" artwork":variant!=="Normal"?variant+" artwork":form!=="Normal"?form+" artwork":isShiny?"✨ Shiny artwork":"Official artwork";
