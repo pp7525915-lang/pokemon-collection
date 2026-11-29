@@ -4042,6 +4042,52 @@ box.textContent=message;
 box.style.display=message?"block":"none";
 }
 
+async function recognizeEnhancedOCR(file){
+return await new Promise(resolve=>{
+const image=new Image();
+image.onload=async function(){
+try{
+const maxWidth=1600;
+const scale=Math.min(1,maxWidth/image.naturalWidth);
+const width=Math.max(1,Math.round(image.naturalWidth*scale));
+const height=Math.max(1,Math.round(image.naturalHeight*scale));
+const canvas=document.createElement("canvas");
+canvas.width=width;
+canvas.height=height;
+const ctx=canvas.getContext("2d",{willReadFrequently:true});
+ctx.drawImage(image,0,0,width,height);
+
+const pixels=ctx.getImageData(0,0,width,height);
+const data=pixels.data;
+for(let i=0;i<data.length;i+=4){
+const gray=Math.round(data[i]*0.299+data[i+1]*0.587+data[i+2]*0.114);
+const boosted=Math.max(0,Math.min(255,Math.round((gray-128)*1.45+128)));
+data[i]=boosted;
+data[i+1]=boosted;
+data[i+2]=boosted;
+}
+ctx.putImageData(pixels,0,0);
+
+const blob=await new Promise(res=>canvas.toBlob(res,"image/png"));
+if(!blob||typeof Tesseract==="undefined"){
+resolve("");
+return;
+}
+const result=await Tesseract.recognize(blob,"eng",{
+tessedit_pageseg_mode:"6",
+logger:()=>{}
+});
+resolve(normalizeOCRText((result&&result.data&&result.data.text)||""));
+}catch(error){
+console.error("Dex Go enhanced OCR error:",error);
+resolve("");
+}
+};
+image.onerror=function(){resolve("");};
+image.src=URL.createObjectURL(file);
+});
+}
+
 function normalizeOCRText(text){
 return text
 .replace(/[|]/g,"I")
@@ -4616,21 +4662,29 @@ image.src=URL.createObjectURL(file);
 }
 async function applyScreenshotRecognition(result,file){
 const text=result.text||"";
-const pokemon=await findPokemonFromImage(file,text);
+let pokemon=await findPokemonFromImage(file,text);
+let enhancedText="";
+if(!pokemon){
+showScreenshotMessage("Standard OCR could not identify the Pokémon. Trying enhanced image recognition...");
+enhancedText=await recognizeEnhancedOCR(file);
+if(enhancedText)pokemon=await findPokemonFromImage(file,text+" "+enhancedText);
+}
+const combinedText=enhancedText?text+" "+enhancedText:text;
 const caughtDateTime=extractCaughtDateTime(text);
 const values={cp:null,hp:null};
 const targetedCPHP=await extractCPHPFromImage(file,result);
 if(values.cp===null&&targetedCPHP.cp!==null)values.cp=targetedCPHP.cp;
 if(values.hp===null&&targetedCPHP.hp!==null)values.hp=targetedCPHP.hp;
-const ocrIVs=extractIVs(text);
+const ocrIVs=extractIVs(combinedText);
 const barIVs=await detectIVBarsFromImage(file,result);
 const ivs={
 attack:barIVs?barIVs.attack:ocrIVs.attack,
 defense:barIVs?barIVs.defense:ocrIVs.defense,
 stamina:barIVs?barIVs.stamina:ocrIVs.stamina
 };
-const moves=extractMoveCandidates(text);
+const moves=extractMoveCandidates(combinedText);
 let filled=[];
+if(enhancedText)filled.push("Enhanced OCR pass used");
 if(caughtDateTime.date!==null){document.getElementById("caughtDate").value=caughtDateTime.date;filled.push("Caught Date: "+caughtDateTime.date);}
 if(pokemon){
 document.getElementById("pokemonSelect").value=String(pokemon.id);
@@ -4655,7 +4709,8 @@ filled.push("IVs: bars not fully visible, so Dex Go did not guess individual IVs
 }
 if(ivs.attack!==null||ivs.defense!==null||ivs.stamina!==null)showIVAppraisal();
 
-if(filled.length===0){
+const detectedCount=filled.filter(item=>item!=="Enhanced OCR pass used").length;
+if(detectedCount===0){
 showScreenshotMessage("Scan finished, but no supported Pokémon details were detected. Try a clearer Pokémon GO screenshot.");
 showScreenshotResults("");
 return;
@@ -4673,7 +4728,7 @@ return;
 const button=document.getElementById("scanScreenshotBtn");
 button.disabled=true;
 button.textContent="🔍 Scanning...";
-showScreenshotMessage("OCR is reading the screenshot. The first scan may take a little longer.");
+showScreenshotMessage("OCR is reading the screenshot. Dex Go will use targeted regions and an enhanced pass when needed.");
 showScreenshotResults("");
 try{
 if(typeof Tesseract==="undefined")throw new Error("OCR library failed to load.");
