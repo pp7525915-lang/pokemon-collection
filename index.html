@@ -1745,7 +1745,8 @@ if(pokemon.shiny)badges.push('<span class="my-pokemon-badge shiny">✨ Shiny</sp
 if(pokemon.lucky)badges.push('<span class="my-pokemon-badge lucky">🍀 Lucky</span>');
 if(pokemon.variant&&pokemon.variant!=="Normal")badges.push('<span class="my-pokemon-badge variant">'+pokemon.variant+'</span>');
 else if(pokemon.form&&pokemon.form!=="Normal")badges.push('<span class="my-pokemon-badge form">'+pokemon.form+'</span>');
-const backgroundStyle=pokemon.background?' style="background:'+getSpecialBackgroundTheme(pokemon.background)+';"':"";
+const backgroundImage=getSpecialBackgroundImage(pokemon.background);
+const backgroundStyle=pokemon.background?(backgroundImage?' style="background-image:url(\''+backgroundImage+'\');background-size:cover;background-position:center;"':' style="background:'+getSpecialBackgroundTheme(pokemon.background)+';"'):"";
 const details=[];
 if(pokemon.fastMove||pokemon.chargedMove)details.push("🥊 "+(pokemon.fastMove||"-")+" / "+(pokemon.chargedMove||"-"));
 if(pokemon.costume)details.push("👕 Costume: "+pokemon.costume);
@@ -1899,7 +1900,8 @@ const ownedPokemon=count?collection.find(item=>String(item.background||"").trim(
 const artwork=ownedPokemon?getPokemonArtwork(ownedPokemon):"https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/pokemon_icon_025_00.png";
 const card=document.createElement("div");
 card.className="background-gallery-card "+(count?"owned":"unowned");
-const backgroundStyle=bg.image?"background-image:url('"+bg.image+"');background-size:cover;background-position:center;":"background:"+bg.theme;
+const backgroundImage=getSpecialBackgroundImage(bg.name);
+const backgroundStyle=backgroundImage?"background-image:url('"+backgroundImage+"');background-size:cover;background-position:center;":"background:"+bg.theme;
 card.innerHTML='<div class="background-gallery-art" style="'+backgroundStyle+'"><img src="'+artwork+'" alt="Background preview"></div><div class="background-gallery-info"><div class="background-gallery-name">'+bg.name+'</div><div class="background-gallery-meta"><span>'+((bg.name.match(/20\\d{2}/)||["Special"])[0])+'</span><span>'+count+' record'+(count===1?"":"s")+'</span></div><div class="background-gallery-owned">'+(count?"✅ Collected":"❌ Missing")+'</div></div>';
 grid.appendChild(card);
 });
@@ -3725,9 +3727,41 @@ function getSpecialBackgroundTheme(name){
 const item=specialBackgrounds.find(bg=>bg.name===String(name||"").trim());
 return item?item.theme:"linear-gradient(135deg,#334155,#64748b 50%,#e2e8f0)";
 }
+function slugifyBackgroundName(name){
+return String(name||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/&/g,"and").replace(/[’']/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").toLowerCase();
+}
+function getDittobaseBackgroundImage(name){
+const value=String(name||"").trim();
+const aliases={
+"Dancing in The Moonlight":"sb-moonlight",
+"Patterns of the Wild":"sb-patternwild",
+"Pokémon Horizons 2026":"sb-s24-sep-2026",
+"Dia De Los Muertos 2026":"sb-dia-de-muertos-2026",
+"Duel Destiny":"sb-season-17-duel-destiny",
+"GO Wild Area 2025":"sb-go-wild-area-2025-global",
+"Wild Area 2024":"sb-go-wild-area-2024-global",
+"December Community Day 2024":"sb-december-2024-community-day",
+"Radiance":"sb-go-fest-2024-radiance",
+"Umbra":"sb-go-fest-2024-umbra",
+"Ultra Wormhole":"sb-go-fest-2024-wormhole",
+"Ultra-Wormhole Moon":"sb-go-fest-2024-wormhole-moon",
+"Ultra-Wormhole Sun":"sb-go-fest-2024-wormhole-sun"
+};
+const locationPrefixes=[
+"City Safari 2024 ","City Safari 2025 ","GO Fest 2024: New York","GO Fest 2024: Madrid","GO Fest 2024: Sendai",
+"GO Tour 2024 Los Angeles","GO Wild Area 2024 Fukuoka","Air Adventures 2024 Bali","Air Adventures 2024 Surabaya",
+"City Safari 2025 Mumbai","City Safari 2025 Milan","City Safari 2025 Santiago","City Safari 2025 Bangkok",
+"City Safari 2025 Amsterdam","City Safari 2025 Valencia","City Safari 2025 Cancun","City Safari 2025 Vancouver",
+"GO Tour 2025 New Taipei City"
+];
+let slug=aliases[value]||slugifyBackgroundName(value);
+let prefix=locationPrefixes.some(prefix=>value.startsWith(prefix))?"lc-":"sb-";
+if(slug.startsWith("sb-")||slug.startsWith("lc-"))return "https://assets.dittobase.com/go/backgrounds/"+slug+".png";
+return "https://assets.dittobase.com/go/backgrounds/"+prefix+slug+".png";
+}
 function getSpecialBackgroundImage(name){
 const item=specialBackgrounds.find(bg=>bg.name===String(name||"").trim());
-return item?.image||"";
+return item?.image||getDittobaseBackgroundImage(name);
 }
 function populateSpecialBackgrounds(){
 const select=document.getElementById("backgroundPreset");
