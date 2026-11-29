@@ -4709,7 +4709,8 @@ filled.push("IVs: bars not fully visible, so Dex Go did not guess individual IVs
 }
 if(ivs.attack!==null||ivs.defense!==null||ivs.stamina!==null)showIVAppraisal();
 
-if(filled.length===0){
+const detectedCount=filled.filter(item=>item!=="Enhanced OCR pass used").length;
+if(detectedCount===0){
 showScreenshotMessage("Scan finished, but no supported Pokémon details were detected. Try a clearer Pokémon GO screenshot.");
 showScreenshotResults("");
 return;
