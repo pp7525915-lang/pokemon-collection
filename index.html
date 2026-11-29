@@ -3584,10 +3584,17 @@ if(button&&button.tagName==="BUTTON")button.disabled=false;
 
 async function loadPokedex(){
 const cached=JSON.parse(localStorage.getItem(DEX_GO_POKEMON_DATA_CACHE)||"[]");
+const updatedAt=Date.parse(localStorage.getItem(DEX_GO_POKEMON_DATA_UPDATED)||"");
+const cacheAge=Date.now()-updatedAt;
+const cacheIsFresh=cached.length&&Number.isFinite(updatedAt)&&cacheAge<86400000;
 if(cached.length)applyPokemonData(cached);
 else{
 pokemonSelect.innerHTML='<option value="">Loading Pokémon...</option>';
 setPokemonDataStatus("Loading…","Fetching Pokémon data from PokéAPI.");
+}
+if(cacheIsFresh){
+setPokemonDataStatus("Cached","Using the last successful Pokémon update. Manual refresh is available in Data Updates.");
+return;
 }
 await refreshPokemonData();
 }
