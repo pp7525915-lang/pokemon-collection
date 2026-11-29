@@ -1938,7 +1938,7 @@ if(document.getElementById("statsMega"))document.getElementById("statsMega").tex
 if(document.getElementById("statsPrimal"))document.getElementById("statsPrimal").textContent=variantCounts.Primal;
 renderRankings(collection,"great");
 renderGenerationProgress();
-renderBackgroundGallery();
+if(typeof specialBackgrounds!=="undefined")renderBackgroundGallery();
 renderHomeFeaturedCollection(collection);
 renderHomeQuickInsights(collection);
 
@@ -3421,7 +3421,7 @@ pokemonList=data.results.map((pokemon,index)=>({id:index+1,name:pokemon.name}));
 fillPokemonSelect(pokemonList);
 renderPokemonBrowser();
 renderPokedex();
-renderBackgroundGallery();
+if(typeof specialBackgrounds!=="undefined")renderBackgroundGallery();
 }catch(error){
 pokemonSelect.innerHTML='<option value="">Could not load Pokémon</option>';
 console.error("Pokédex loading error:",error);
