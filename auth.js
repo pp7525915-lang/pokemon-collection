@@ -165,6 +165,7 @@ async function dexGoSignUp(){
   const {error}=await dexGoSupabase.auth.signUp(credentials);
   if(error){dexGoAccountMessage(error.message,true);return;}
   dexGoAccountMessage("Account created. Check your email if email confirmation is enabled.");
+  if(typeof dexGoAddActivity==="function")dexGoAddActivity("Created a Dex Go account","👤");
 }
 
 async function dexGoSignIn(){
@@ -173,12 +174,14 @@ async function dexGoSignIn(){
   const {error}=await dexGoSupabase.auth.signInWithPassword(credentials);
   if(error){dexGoAccountMessage(error.message,true);return;}
   dexGoAccountMessage("Logged in successfully.");
+  if(typeof dexGoAddActivity==="function")dexGoAddActivity("Logged in to Dex Go","🔐");
 }
 
 async function dexGoSignOut(){
   if(!dexGoSupabase){dexGoAccountMessage("Account backend is not connected yet. Configure auth.js first.",true);return;}
   const {error}=await dexGoSupabase.auth.signOut();
   if(error){dexGoAccountMessage(error.message,true);return;}
+  if(typeof dexGoAddActivity==="function")dexGoAddActivity("Logged out of Dex Go","🚪");
   dexGoAccountMessage("Logged out successfully.");
 }
 
