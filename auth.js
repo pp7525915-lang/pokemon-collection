@@ -44,11 +44,7 @@ function dexGoSetAccountState(user){
 }
 
 function dexGoIsSignedIn(){
-  return !!dexGoCurrentUserId();
-}
-
-function dexGoCurrentUserId(){
-  return window.dexGoCurrentUserId||null;
+  return !!window.dexGoCurrentUserId;
 }
 
 async function dexGoWriteCloudCollection(collection){
@@ -113,7 +109,8 @@ async function dexGoLoadCloudCollection(){
       if(typeof renderCollection==="function")renderCollection();
       if(typeof updateStats==="function")updateStats();
     }else{
-      const storageKey=(typeof dexGoCurrentUserId==="function"&&dexGoCurrentUserId())?"dexGoCollection_"+dexGoCurrentUserId():"dexGoCollection_guest";
+      const userId=window.dexGoCurrentUserId||null;
+      const storageKey=userId?"dexGoCollection_"+userId:"dexGoCollection_guest";
       localStorage.setItem(storageKey,JSON.stringify(cloudCollection));
     }
     return;
