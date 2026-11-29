@@ -53,8 +53,30 @@ body.dark .menu-toggle.active{background:#3b82f6;color:white}
 .theme-toggle{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:white;border-radius:999px;padding:8px 11px;font-size:16px;cursor:pointer}
 .theme-select{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:white;border-radius:999px;padding:8px 10px;font-size:13px;font-weight:bold;cursor:pointer}
 .theme-select option{background:#111827;color:white}
+.accent-select{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:white;border-radius:999px;padding:8px 10px;font-size:13px;font-weight:bold;cursor:pointer}
+.accent-select option{background:#111827;color:white}
+body.accent-purple{--primary:#7c3aed}
+body.accent-green{--primary:#059669}
+body.accent-red{--primary:#dc2626}
+body.accent-gold{--primary:#d97706}
+body.accent-blue{--primary:#2563eb}
+body.accent-purple nav button.active{background:#7c3aed}
+body.accent-green nav button.active{background:#059669}
+body.accent-red nav button.active{background:#dc2626}
+body.accent-gold nav button.active{background:#d97706}
+body.accent-blue nav button.active{background:#2563eb}
+body.accent-purple .primary-btn,body.accent-purple .progress-bar{background:#7c3aed}
+body.accent-green .primary-btn,body.accent-green .progress-bar{background:#059669}
+body.accent-red .primary-btn,body.accent-red .progress-bar{background:#dc2626}
+body.accent-gold .primary-btn,body.accent-gold .progress-bar{background:#d97706}
+body.accent-blue .primary-btn,body.accent-blue .progress-bar{background:#2563eb}
+body.accent-purple .clear-filters-btn:hover,body.accent-purple .menu-item:hover{border-color:#7c3aed}
+body.accent-green .clear-filters-btn:hover,body.accent-green .menu-item:hover{border-color:#059669}
+body.accent-red .clear-filters-btn:hover,body.accent-red .menu-item:hover{border-color:#dc2626}
+body.accent-gold .clear-filters-btn:hover,body.accent-gold .menu-item:hover{border-color:#d97706}
+body.accent-blue .clear-filters-btn:hover,body.accent-blue .menu-item:hover{border-color:#2563eb}
 header{position:relative}
-@media(max-width:500px){.theme-select{max-width:92px}.theme-controls{right:8px}.theme-toggle{padding:7px 9px}}
+@media(max-width:500px){header{padding-top:60px}.theme-select{max-width:92px}.accent-select{max-width:92px}.theme-controls{right:8px;gap:5px}.theme-toggle{padding:7px 9px}}
 header{background:#111827;color:white;padding:18px;text-align:center}
 header h1{margin:0;font-size:28px}
 header p{margin:6px 0 0;opacity:.8}
@@ -352,7 +374,7 @@ html{scroll-behavior:auto}
 </style>
 </head>
 <body>
-<header><div class="theme-controls"><select id="themeSelect" class="theme-select" aria-label="Theme" onchange="setThemePreference(this.value)"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><button id="themeToggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button></div><h1>⚡ Dex Go</h1><p>Pokémon GO Collection Tracker</p></header>
+<header><div class="theme-controls"><select id="themeSelect" class="theme-select" aria-label="Theme" onchange="setThemePreference(this.value)"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><select id="accentSelect" class="accent-select" aria-label="Accent color" onchange="setAccentPreference(this.value)"><option value="blue">Blue</option><option value="purple">Purple</option><option value="green">Green</option><option value="red">Red</option><option value="gold">Gold</option></select><button id="themeToggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button></div><h1>⚡ Dex Go</h1><p>Pokémon GO Collection Tracker</p></header>
 <nav>
 <button class="active" onclick="showSection('home',this)">Home</button>
 <button onclick="showSection('add',this)">Add Pokémon</button>
@@ -660,10 +682,23 @@ applyTheme(theme,true);
 function toggleTheme(){
 applyTheme(document.body.classList.contains("dark")?"light":"dark",true);
 }
+function applyAccent(accent,persist=true){
+const allowed=["blue","purple","green","red","gold"];
+const selected=allowed.includes(accent)?accent:"blue";
+document.body.classList.remove("accent-blue","accent-purple","accent-green","accent-red","accent-gold");
+document.body.classList.add("accent-"+selected);
+const select=document.getElementById("accentSelect");
+if(select&&select.value!==selected)select.value=selected;
+if(persist)localStorage.setItem("dexGoAccent",selected);
+}
+function setAccentPreference(accent){
+applyAccent(accent,true);
+}
 (function(){
 const savedTheme=localStorage.getItem("dexGoTheme");
 const preferred=savedTheme||"system";
 applyTheme(preferred,false);
+applyAccent(localStorage.getItem("dexGoAccent")||"blue",false);
 if(window.matchMedia){
 const media=window.matchMedia("(prefers-color-scheme: dark)");
 const handleSystemThemeChange=function(){
