@@ -44,7 +44,11 @@ function dexGoSetAccountState(user){
 }
 
 function dexGoIsSignedIn(){
-  return !!dexGoSupabase;
+  return !!dexGoCurrentUserId();
+}
+
+function dexGoCurrentUserId(){
+  return window.dexGoCurrentUserId||null;
 }
 
 async function dexGoWriteCloudCollection(collection){
@@ -109,7 +113,8 @@ async function dexGoLoadCloudCollection(){
       if(typeof renderCollection==="function")renderCollection();
       if(typeof updateStats==="function")updateStats();
     }else{
-      localStorage.setItem("dexGoCollection",JSON.stringify(cloudCollection));
+      const storageKey=(typeof dexGoCurrentUserId==="function"&&dexGoCurrentUserId())?"dexGoCollection_"+dexGoCurrentUserId():"dexGoCollection_guest";
+      localStorage.setItem(storageKey,JSON.stringify(cloudCollection));
     }
     return;
   }
@@ -146,6 +151,12 @@ async function dexGoInitAuth(){
     }else{
       clearTimeout(dexGoCloudSyncTimer);
       dexGoCloudSyncQueued=null;
+      if(typeof getCollection==="function"){
+        const guestCollection=getCollection();
+        if(typeof renderCollection==="function")renderCollection();
+        if(typeof updateStats==="function")updateStats();
+      }
+      if(typeof dexGoRenderActivityLog==="function")dexGoRenderActivityLog();
     }
   });
 }

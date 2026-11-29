@@ -1240,9 +1240,23 @@ localStorage.removeItem(key);
 dexGoRenderActivityLog();
 }
 
-function getCollection(){return JSON.parse(localStorage.getItem("dexGoCollection")||"[]")}
+function dexGoCollectionStorageKey(){
+const userId=window.dexGoCurrentUserId||"guest";
+return userId==="guest"?"dexGoCollection_guest":"dexGoCollection_"+userId;
+}
+function dexGoMigrateLegacyGuestCollection(){
+const legacy=localStorage.getItem("dexGoCollection");
+const guestKey="dexGoCollection_guest";
+if(legacy!==null&&localStorage.getItem(guestKey)===null){
+localStorage.setItem(guestKey,legacy);
+}
+}
+function getCollection(){
+dexGoMigrateLegacyGuestCollection();
+return JSON.parse(localStorage.getItem(dexGoCollectionStorageKey())||"[]");
+}
 function saveCollection(collection,skipCloudSync=false){
-localStorage.setItem("dexGoCollection",JSON.stringify(collection));
+localStorage.setItem(dexGoCollectionStorageKey(),JSON.stringify(Array.isArray(collection)?collection:[]));
 if(!skipCloudSync&&typeof dexGoQueueCloudSync==="function")dexGoQueueCloudSync(collection);
 }
 
