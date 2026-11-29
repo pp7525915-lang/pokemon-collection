@@ -113,7 +113,8 @@ async function dexGoLoadCloudCollection(){
       if(typeof renderCollection==="function")renderCollection();
       if(typeof updateStats==="function")updateStats();
     }else{
-      localStorage.setItem("dexGoCollection",JSON.stringify(cloudCollection));
+      const storageKey=(typeof dexGoCurrentUserId==="function"&&dexGoCurrentUserId())?"dexGoCollection_"+dexGoCurrentUserId():"dexGoCollection_guest";
+      localStorage.setItem(storageKey,JSON.stringify(cloudCollection));
     }
     return;
   }
