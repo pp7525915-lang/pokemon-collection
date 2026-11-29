@@ -5127,6 +5127,9 @@ if(event.target&&(event.target.id==="teamBuilderPokemonA"||event.target.id==="te
 bindPokemonGoEventBranding();
 renderPokemonGoEventCostumeGallery();
 renderBackgroundGallery();
+document.getElementById("movesDatabasePokemon")?.addEventListener("change",renderMovesDatabase);
+document.getElementById("movesDatabaseType")?.addEventListener("change",renderMovesDatabase);
+document.getElementById("movesDatabaseSearch")?.addEventListener("input",renderMovesDatabase);
 populateTeamBuilderSelectors();
 dexGoRenderActivityLog();
 </script>
