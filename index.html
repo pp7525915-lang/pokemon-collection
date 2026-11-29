@@ -49,8 +49,12 @@ body.dark .message{background:#052e16;color:#bbf7d0}
 @media(min-width:600px){.menu-grid{grid-template-columns:repeat(3,1fr);max-width:1000px}}
 body.dark .menu-toggle{background:#1f2937;color:#e5e7eb}
 body.dark .menu-toggle.active{background:#3b82f6;color:white}
-.theme-toggle{position:absolute;right:12px;top:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:white;border-radius:999px;padding:8px 11px;font-size:16px;cursor:pointer}
+.theme-controls{position:absolute;right:12px;top:12px;display:flex;align-items:center;gap:7px}
+.theme-toggle{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:white;border-radius:999px;padding:8px 11px;font-size:16px;cursor:pointer}
+.theme-select{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:white;border-radius:999px;padding:8px 10px;font-size:13px;font-weight:bold;cursor:pointer}
+.theme-select option{background:#111827;color:white}
 header{position:relative}
+@media(max-width:500px){.theme-select{max-width:92px}.theme-controls{right:8px}.theme-toggle{padding:7px 9px}}
 header{background:#111827;color:white;padding:18px;text-align:center}
 header h1{margin:0;font-size:28px}
 header p{margin:6px 0 0;opacity:.8}
@@ -348,7 +352,7 @@ html{scroll-behavior:auto}
 </style>
 </head>
 <body>
-<header><button id="themeToggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button><h1>⚡ Dex Go</h1><p>Pokémon GO Collection Tracker</p></header>
+<header><div class="theme-controls"><select id="themeSelect" class="theme-select" aria-label="Theme" onchange="setThemePreference(this.value)"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><button id="themeToggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button></div><h1>⚡ Dex Go</h1><p>Pokémon GO Collection Tracker</p></header>
 <nav>
 <button class="active" onclick="showSection('home',this)">Home</button>
 <button onclick="showSection('add',this)">Add Pokémon</button>
@@ -631,23 +635,45 @@ showSection(sectionId,navButtons[targetIndex]);
 closeMenu();
 }
 
-function applyTheme(theme){
-const isDark=theme==="dark";
+function resolveTheme(theme){
+if(theme==="system"){
+return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+}
+return theme==="dark"?"dark":"light";
+}
+function applyTheme(theme,persist=true){
+const resolved=resolveTheme(theme);
+const isDark=resolved==="dark";
 document.body.classList.toggle("dark",isDark);
 const button=document.getElementById("themeToggle");
 if(button){
 button.textContent=isDark?"☀️":"🌙";
 button.setAttribute("aria-label",isDark?"Switch to light mode":"Switch to dark mode");
 }
-localStorage.setItem("dexGoTheme",isDark?"dark":"light");
+const select=document.getElementById("themeSelect");
+if(select&&select.value!==theme)select.value=theme;
+if(persist)localStorage.setItem("dexGoTheme",theme);
+}
+function setThemePreference(theme){
+applyTheme(theme,true);
 }
 function toggleTheme(){
-applyTheme(document.body.classList.contains("dark")?"light":"dark");
+applyTheme(document.body.classList.contains("dark")?"light":"dark",true);
 }
 (function(){
 const savedTheme=localStorage.getItem("dexGoTheme");
-const preferred=savedTheme||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
-if(preferred==="dark")document.body.classList.add("dark");
+const preferred=savedTheme||"system";
+applyTheme(preferred,false);
+if(window.matchMedia){
+const media=window.matchMedia("(prefers-color-scheme: dark)");
+const handleSystemThemeChange=function(){
+if(localStorage.getItem("dexGoTheme")==="system"||!localStorage.getItem("dexGoTheme")){
+applyTheme("system",false);
+}
+};
+if(typeof media.addEventListener==="function")media.addEventListener("change",handleSystemThemeChange);
+else if(typeof media.addListener==="function")media.addListener(handleSystemThemeChange);
+}
 })();
 const IMAGE_BASE="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/";
 const GO_ARTWORK_BASE="https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/";
