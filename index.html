@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="auth.js" defer></script>
 <title>⚡ Dex Go</title>
 <style>
 *{box-sizing:border-box}
@@ -32,6 +34,8 @@ body.dark .screenshot-scanner input[type="file"]{background:#1f2937;color:var(--
 body.dark .home-hero{box-shadow:0 8px 24px rgba(0,0,0,.35)}
 body.dark .message{background:#052e16;color:#bbf7d0}
 
+/* Account */
+.account-header{display:flex;align-items:center;justify-content:space-between;gap:16px}.account-header h2{margin:3px 0}.account-header p{margin:0;color:var(--muted);font-size:14px}.account-avatar{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--surface-soft);border:1px solid var(--border);font-size:25px}.account-benefits{display:grid;gap:10px;margin:16px 0}.account-benefits>div{padding:13px;border:1px solid var(--border);border-radius:13px;background:var(--surface-soft)}.account-benefits strong{display:block}.account-benefits span{display:block;color:var(--muted);font-size:13px;margin-top:3px}.account-form{max-width:520px}.account-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.account-actions .primary-btn,.account-actions .secondary-btn{margin-top:10px}.account-link-btn{border:0;background:transparent;color:var(--primary);font-weight:bold;padding:10px 0;display:block;margin:auto}.account-user-card{display:grid;gap:10px}.account-user-card strong{display:block;font-size:17px}.account-user-card span{display:block;color:var(--muted);font-size:12px;margin-top:4px;word-break:break-all}.account-user-card .secondary-btn{margin-top:4px}@media(max-width:500px){.account-actions{grid-template-columns:1fr}.account-header{align-items:flex-start}}
 /* Menu */
 .menu-toggle{border:0;background:#e5e7eb;padding:11px 16px;border-radius:10px;font-weight:bold;white-space:nowrap}
 .menu-toggle.active{background:#111827;color:white}
@@ -349,6 +353,7 @@ html{scroll-behavior:auto}
 <button onclick="showSection('collection',this)">My Pokémon</button>
 <button onclick="showSection('stats',this)">Stats</button>
 <button onclick="showSection('ranking',this)">🏆 Ranking</button>
+<button id="accountNavButton" onclick="showSection('account',this)">👤 Account</button>
 <button id="menuToggle" class="menu-toggle" type="button" onclick="toggleMenu()" aria-expanded="false">☰ Menu</button>
 </nav>
 <div id="menuPanel" class="menu-panel" aria-hidden="true">
@@ -363,6 +368,40 @@ html{scroll-behavior:auto}
 </div>
 </div>
 <main>
+<section id="account" class="account-section">
+<div class="panel account-panel">
+<div class="account-header">
+<div><span class="home-kicker">Dex Go Account</span><h2>👤 Your Account</h2><p id="accountStatusText">Guest mode — your collection is stored on this device.</p></div>
+<div id="accountAvatar" class="account-avatar">👤</div>
+</div>
+<div id="accountGuestView">
+<div class="account-benefits">
+<div><strong>☁️ Cloud Sync</strong><span>Keep your collection across devices.</span></div>
+<div><strong>🔒 Secure Login</strong><span>Use your own account instead of sharing data.</span></div>
+<div><strong>📱 APK Ready</strong><span>Your account can later work in the Android app.</span></div>
+</div>
+<div class="account-form">
+<label for="accountEmail">Email</label>
+<input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com">
+<label for="accountPassword">Password</label>
+<input id="accountPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+<div class="account-actions">
+<button class="primary-btn" type="button" onclick="dexGoSignIn()">Log In</button>
+<button class="secondary-btn" type="button" onclick="dexGoSignUp()">Create Account</button>
+</div>
+<button class="account-link-btn" type="button" onclick="dexGoResetPassword()">Forgot password?</button>
+</div>
+</div>
+<div id="accountUserView" style="display:none">
+<div class="account-user-card">
+<div><strong id="accountUserEmail">Signed in</strong><span id="accountUserId"></span></div>
+<button class="secondary-btn" type="button" onclick="dexGoSignOut()">Log Out</button>
+</div>
+<div id="accountSyncNotice" class="message" style="display:block">Your account is ready for cloud sync. Collection sync will be added in Part 31.</div>
+</div>
+<div id="accountMessage" class="message" role="status" aria-live="polite"></div>
+</div>
+</section>
 <section id="home" class="active">
 <div class="home-hero">
 <div class="home-hero-copy">
