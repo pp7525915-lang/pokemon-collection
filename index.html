@@ -3,10 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer>document.addEventListener("change",function(event){
-if(event.target&&(event.target.id==="comparisonPokemonA"||event.target.id==="comparisonPokemonB"))renderPokemonComparison();
-});
-</script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="auth.js" defer></script>
 <title>⚡ Dex Go</title>
@@ -1307,11 +1304,26 @@ return {records:collection.length,shiny:collection.filter(item=>item.shiny===tru
 }
 function populateComparisonSelectors(){
 const a=document.getElementById("comparisonPokemonA"),b=document.getElementById("comparisonPokemonB");
-if(!a||!b||!Array.isArray(pokemonList)||!pokemonList.length)return;
+if(!a||!b)return;
+const ownedIds=[...new Set(getCollection().map(item=>Number(item.pokemonId)).filter(id=>Number.isFinite(id)&&id>0))].sort((x,y)=>x-y);
+if(!ownedIds.length){
+a.innerHTML='<option value="">No Pokémon in My Pokémon</option>';
+b.innerHTML='<option value="">No Pokémon in My Pokémon</option>';
+a.disabled=true;
+b.disabled=true;
+const result=document.getElementById("comparisonResult");
+if(result)result.innerHTML='<div class="comparison-empty">Add Pokémon to My Pokémon before comparing them.</div>';
+return;
+}
+a.disabled=false;
+b.disabled=false;
 const previousA=a.value,previousB=b.value;
-const options=pokemonList.map(pokemon=>'<option value="'+pokemon.id+'">#'+String(pokemon.id).padStart(3,"0")+" — "+formatPokemonName(pokemon.name)+"</option>").join("");
-a.innerHTML=options;b.innerHTML=options;
-a.value=previousA||"1";b.value=previousB||"4";
+const names=new Map((Array.isArray(pokemonList)?pokemonList:[]).map(pokemon=>[Number(pokemon.id),formatPokemonName(pokemon.name)]));
+const options=ownedIds.map(id=>'<option value="'+id+'">#'+String(id).padStart(3,"0")+" — "+(names.get(id)||("Pokémon #"+String(id).padStart(3,"0")))+"</option>").join("");
+a.innerHTML=options;
+b.innerHTML=options;
+a.value=ownedIds.includes(Number(previousA))?previousA:String(ownedIds[0]);
+b.value=ownedIds.includes(Number(previousB))?previousB:String(ownedIds[Math.min(1,ownedIds.length-1)]);
 renderPokemonComparison();
 }
 async function fetchComparisonPokemon(pokemonId){
@@ -1476,6 +1488,7 @@ return JSON.parse(localStorage.getItem(dexGoCollectionStorageKey())||"[]");
 function saveCollection(collection,skipCloudSync=false){
 localStorage.setItem(dexGoCollectionStorageKey(),JSON.stringify(Array.isArray(collection)?collection:[]));
 if(!skipCloudSync&&typeof dexGoQueueCloudSync==="function")dexGoQueueCloudSync(collection);
+if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
 }
 
 function exportCollection(){
@@ -4920,6 +4933,9 @@ button.textContent="🔍 Scan Screenshot";
 }
 
 document.getElementById("pokemonScreenshot").addEventListener("change",previewPokemonScreenshot);
+document.addEventListener("change",function(event){
+if(event.target&&(event.target.id==="comparisonPokemonA"||event.target.id==="comparisonPokemonB"))renderPokemonComparison();
+});
 bindPokemonGoEventBranding();
 renderPokemonGoEventCostumeGallery();
 renderBackgroundGallery();
