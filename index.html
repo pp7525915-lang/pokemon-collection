@@ -137,6 +137,8 @@ button{cursor:pointer}
 .home-insight-empty{grid-column:1/-1;padding:18px;border:1px dashed #d1d5db;border-radius:16px;text-align:center;color:#6b7280;background:#f9fafb}
 @media(min-width:600px){.home-insights-grid{grid-template-columns:repeat(4,1fr)}.home-insight-card img{width:120px;height:120px}}
 .home-backup{margin-top:4px}
+.home-activity{margin-top:16px}.home-activity-list{display:grid;gap:8px}.home-activity-item{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 3px 10px rgba(0,0,0,.04)}.home-activity-icon{width:34px;height:34px;border-radius:10px;background:var(--surface-soft);display:grid;place-items:center;font-size:17px}.home-activity-text{font-size:13px;font-weight:bold}.home-activity-time{font-size:11px;color:var(--muted);white-space:nowrap}.home-activity-empty{padding:18px;border:1px dashed var(--border);border-radius:14px;text-align:center;color:var(--muted);background:var(--surface-soft)}
+
 
 
 
@@ -442,6 +444,11 @@ html{scroll-behavior:auto}
 <div class="home-insights">
 <div class="home-section-title"><h2>⚡ Quick Insights</h2><p>Your collection highlights</p></div>
 <div id="homeQuickInsights" class="home-insights-grid"></div>
+</div>
+
+<div class="home-activity">
+<div class="home-section-title"><h2>📋 Recent Activity</h2><p>Your latest Dex Go actions</p></div>
+<div id="homeActivityLog" class="home-activity-list"></div>
 </div>
 
 <div class="panel home-backup"><div class="home-section-title"><h2>💾 Backup & Restore</h2><p>Keep your collection safe</p></div><p>Save your Dex Go collection as a JSON backup or restore it later.</p><button class="primary-btn" type="button" onclick="exportCollection()">📤 Export Collection</button><input id="importCollectionFile" type="file" accept=".json,application/json" style="display:none" onchange="importCollection(event)"><button class="secondary-btn" type="button" onclick="document.getElementById('importCollectionFile').click()">📥 Import Collection</button><div id="backupMessage" class="message"></div></div>
@@ -1175,6 +1182,30 @@ preview.style.display="block";
 preview.innerHTML=`<strong>IV: ${percentage}% (${total}/45)</strong><br><span style="font-size:22px;">${stars||"0★"}</span>`;
 }
 
+
+function dexGoFormatActivityTime(timestamp){
+const date=new Date(timestamp);
+if(Number.isNaN(date.getTime()))return "";
+const diff=Math.max(0,Date.now()-date.getTime());
+if(diff<60000)return "Just now";
+if(diff<3600000)return Math.floor(diff/60000)+"m ago";
+if(diff<86400000)return Math.floor(diff/3600000)+"h ago";
+return date.toLocaleDateString(undefined,{day:"numeric",month:"short"});
+}
+function dexGoRenderActivityLog(){
+const box=document.getElementById("homeActivityLog");
+if(!box)return;
+const items=JSON.parse(localStorage.getItem("dexGoActivityLog")||"[]");
+if(!items.length){box.innerHTML='<div class="home-activity-empty">No activity yet. Add your first Pokémon to start your log.</div>';return;}
+box.innerHTML=items.slice(0,8).map(item=>'<div class="home-activity-item"><div class="home-activity-icon">'+(item.icon||"📌")+'</div><div class="home-activity-text">'+item.text+'</div><div class="home-activity-time">'+dexGoFormatActivityTime(item.timestamp)+'</div></div>').join("");
+}
+function dexGoAddActivity(text,icon="📌"){
+const items=JSON.parse(localStorage.getItem("dexGoActivityLog")||"[]");
+items.unshift({text:String(text),icon,timestamp:new Date().toISOString()});
+localStorage.setItem("dexGoActivityLog",JSON.stringify(items.slice(0,30)));
+dexGoRenderActivityLog();
+}
+
 function getCollection(){return JSON.parse(localStorage.getItem("dexGoCollection")||"[]")}
 function saveCollection(collection,skipCloudSync=false){
 localStorage.setItem("dexGoCollection",JSON.stringify(collection));
@@ -1201,6 +1232,7 @@ link.click();
 link.remove();
 setTimeout(()=>URL.revokeObjectURL(url),1000);
 showBackupMessage("Backup download started. Check your Downloads folder.");
+dexGoAddActivity("Exported collection backup","📤");
 }
 
 function showBackupMessage(message){
@@ -1225,6 +1257,7 @@ saveCollection(imported);
 renderCollection();
 updateStats();
 showBackupMessage(imported.length+" Pokémon records restored successfully!");
+dexGoAddActivity("Imported "+imported.length+" Pokémon records","📥");
 }catch(error){
 alert("Could not import this backup. Please choose a valid Dex Go JSON backup.");
 console.error("Dex Go import error:",error);
@@ -1261,6 +1294,7 @@ if(index!==-1)collection[index]=pokemon;
 editingId=null;
 }else collection.push(pokemon);
 saveCollection(collection);
+dexGoAddActivity((editingId?"Updated ":"Added ")+formatPokemonName(pokemon.name),"✏️");
 document.getElementById("saveMessage").style.display="block";
 document.getElementById("saveMessage").textContent=`${pokemon.name} saved successfully!`;
 renderCollection();updateStats();
@@ -1324,6 +1358,7 @@ const pokemon=collection.find(item=>String(item.id)===String(id));
 if(!pokemon)return;
 if(!confirm(`Delete ${formatPokemonName(pokemon.name)} from your collection?`))return;
 saveCollection(collection.filter(item=>String(item.id)!==String(id)));
+dexGoAddActivity("Removed "+formatPokemonName(pokemon.name),"🗑️");
 renderCollection();updateStats();
 }
 
@@ -4152,6 +4187,7 @@ button.textContent="🔍 Scan Screenshot";
 document.getElementById("pokemonScreenshot").addEventListener("change",previewPokemonScreenshot);
 bindPokemonGoEventBranding();
 renderPokemonGoEventCostumeGallery();
+dexGoRenderActivityLog();
 </script>
 </body>
 </html>
