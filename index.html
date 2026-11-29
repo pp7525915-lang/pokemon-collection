@@ -762,11 +762,13 @@ return;
 if(sectionId==="teamBuilder"){
 showSection("teamBuilder");
 closeMenu();
-loadMovesDatabase();
-document.getElementById("movesDatabasePokemon")?.addEventListener("change",renderMovesDatabase);
-document.getElementById("movesDatabaseType")?.addEventListener("change",renderMovesDatabase);
-document.getElementById("movesDatabaseSearch")?.addEventListener("input",renderMovesDatabase);
 populateTeamBuilderSelectors();
+return;
+}
+if(sectionId==="movesDatabase"){
+showSection("movesDatabase");
+closeMenu();
+loadMovesDatabase();
 return;
 }
 if(sectionId==="comparison"){
