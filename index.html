@@ -1176,7 +1176,10 @@ preview.innerHTML=`<strong>IV: ${percentage}% (${total}/45)</strong><br><span st
 }
 
 function getCollection(){return JSON.parse(localStorage.getItem("dexGoCollection")||"[]")}
-function saveCollection(collection){localStorage.setItem("dexGoCollection",JSON.stringify(collection))}
+function saveCollection(collection,skipCloudSync=false){
+localStorage.setItem("dexGoCollection",JSON.stringify(collection));
+if(!skipCloudSync&&typeof dexGoQueueCloudSync==="function")dexGoQueueCloudSync(collection);
+}
 
 function exportCollection(){
 const collection=getCollection();

@@ -1,4 +1,4 @@
-/* Dex Go Account System — Part 30A
+/* Dex Go Account System — Part 30A + Part 31
    Supabase browser configuration.
    The publishable key is safe for browser use; never put a secret/service-role key here.
 */
@@ -6,6 +6,9 @@ const DEX_GO_SUPABASE_URL = "https://iskjaqzegrzuqmckhutd.supabase.co";
 const DEX_GO_SUPABASE_ANON_KEY = "sb_publishable_nteVgtGKXPPJhgsY65lR1Q__ys6ZGIr";
 
 let dexGoSupabase = null;
+let dexGoCloudSyncTimer = null;
+let dexGoCloudSyncInFlight = false;
+let dexGoCloudSyncQueued = null;
 
 function dexGoAccountMessage(message,isError=false){
   const box=document.getElementById("accountMessage");
@@ -39,6 +42,81 @@ function dexGoSetAccountState(user){
   }
 }
 
+function dexGoIsSignedIn(){
+  return !!dexGoSupabase;
+}
+
+async function dexGoWriteCloudCollection(collection){
+  if(!dexGoSupabase)return;
+  const {data:{session}}=await dexGoSupabase.auth.getSession();
+  const user=session?.user;
+  if(!user)return;
+  const payload={
+    user_id:user.id,
+    collection:Array.isArray(collection)?collection:[],
+    updated_at:new Date().toISOString()
+  };
+  const {error}=await dexGoSupabase
+    .from("user_collections")
+    .upsert(payload,{onConflict:"user_id"});
+  if(error){
+    console.error("Dex Go cloud save error:",error);
+    dexGoAccountMessage("Cloud sync could not save your latest collection. Your local collection is still safe.",true);
+  }
+}
+
+function dexGoQueueCloudSync(collection){
+  if(!dexGoIsSignedIn())return;
+  dexGoCloudSyncQueued=Array.isArray(collection)?JSON.parse(JSON.stringify(collection)):[];
+  clearTimeout(dexGoCloudSyncTimer);
+  dexGoCloudSyncTimer=setTimeout(async()=>{
+    if(dexGoCloudSyncInFlight)return;
+    dexGoCloudSyncInFlight=true;
+    const queued=dexGoCloudSyncQueued;
+    dexGoCloudSyncQueued=null;
+    try{
+      await dexGoWriteCloudCollection(queued||[]);
+    }finally{
+      dexGoCloudSyncInFlight=false;
+      if(dexGoCloudSyncQueued!==null)dexGoQueueCloudSync(dexGoCloudSyncQueued);
+    }
+  },500);
+}
+
+async function dexGoLoadCloudCollection(){
+  if(!dexGoSupabase)return;
+  const {data:{session}}=await dexGoSupabase.auth.getSession();
+  const user=session?.user;
+  if(!user)return;
+
+  const {data,error}=await dexGoSupabase
+    .from("user_collections")
+    .select("collection,updated_at")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  if(error){
+    console.error("Dex Go cloud load error:",error);
+    dexGoAccountMessage("Cloud sync is not ready yet. Run the Part 31 Supabase SQL setup, then refresh.",true);
+    return;
+  }
+
+  if(data){
+    const cloudCollection=Array.isArray(data.collection)?data.collection:[];
+    if(typeof saveCollection==="function"){
+      saveCollection(cloudCollection,true);
+      if(typeof renderCollection==="function")renderCollection();
+      if(typeof updateStats==="function")updateStats();
+    }else{
+      localStorage.setItem("dexGoCollection",JSON.stringify(cloudCollection));
+    }
+    return;
+  }
+
+  const localCollection=typeof getCollection==="function"?getCollection():JSON.parse(localStorage.getItem("dexGoCollection")||"[]");
+  await dexGoWriteCloudCollection(localCollection);
+}
+
 async function dexGoInitAuth(){
   if(!DEX_GO_SUPABASE_URL||!DEX_GO_SUPABASE_ANON_KEY){
     dexGoSetAccountState(null);
@@ -51,10 +129,23 @@ async function dexGoInitAuth(){
   }
   dexGoSupabase=window.supabase.createClient(DEX_GO_SUPABASE_URL,DEX_GO_SUPABASE_ANON_KEY);
   const {data,error}=await dexGoSupabase.auth.getSession();
-  if(error){dexGoAccountMessage(error.message,true);return;}
-  dexGoSetAccountState(data.session?.user||null);
-  dexGoSupabase.auth.onAuthStateChange((_event,session)=>{
-    dexGoSetAccountState(session?.user||null);
+  if(error){
+    dexGoAccountMessage(error.message,true);
+    return;
+  }
+  const initialUser=data.session?.user||null;
+  dexGoSetAccountState(initialUser);
+  if(initialUser)await dexGoLoadCloudCollection();
+
+  dexGoSupabase.auth.onAuthStateChange(async(_event,session)=>{
+    const user=session?.user||null;
+    dexGoSetAccountState(user);
+    if(user){
+      await dexGoLoadCloudCollection();
+    }else{
+      clearTimeout(dexGoCloudSyncTimer);
+      dexGoCloudSyncQueued=null;
+    }
   });
 }
 
