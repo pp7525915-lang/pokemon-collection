@@ -1296,6 +1296,7 @@ return updateFormArtworkImage(imageElement,pokemon,form,shiny);
 let pokemonList=[],selectedPokemon=null,editingId=null;
 
 const dexGoComparisonCache={};
+let dexGoComparisonRenderToken=0;
 function getComparisonCollectionStats(pokemonId){
 const collection=getCollection().filter(item=>Number(item.pokemonId)===Number(pokemonId));
 const cpValues=collection.map(item=>Number(item.cp||0)).filter(value=>value>0);
@@ -1338,12 +1339,15 @@ const result={id:data.id,name:formatPokemonName(data.name),types,attack:stats.at
 dexGoComparisonCache[key]=result;return result;
 }
 function comparisonValue(value){return value===0?"—":String(value)}
-async function renderPokemonComparison(){
+async async function renderPokemonComparison(){
+const renderToken=++dexGoComparisonRenderToken;
 const result=document.getElementById("comparisonResult"),a=document.getElementById("comparisonPokemonA"),b=document.getElementById("comparisonPokemonB");
 if(!result||!a||!b||!a.value||!b.value)return;
 result.innerHTML='<div class="comparison-empty">Loading comparison…</div>';
 try{
-const [pokemonA,pokemonB]=await Promise.all([fetchComparisonPokemon(a.value),fetchComparisonPokemon(b.value)]);
+const selectedAId=Number(a.value),selectedBId=Number(b.value);
+const [pokemonA,pokemonB]=await Promise.all([fetchComparisonPokemon(selectedAId),fetchComparisonPokemon(selectedBId)]);
+if(renderToken!==dexGoComparisonRenderToken)return;
 const statsA=getComparisonCollectionStats(pokemonA.id),statsB=getComparisonCollectionStats(pokemonB.id);
 result.innerHTML='<div class="comparison-grid">'+
 '<div class="comparison-card"><img class="comparison-art" src="'+(pokemonA.artwork||getPokemonArtwork({pokemonId:pokemonA.id}))+'" alt="'+pokemonA.name+'"><h3>'+pokemonA.name+'</h3><div class="comparison-value">#'+String(pokemonA.id).padStart(3,"0")+'</div></div>'+
