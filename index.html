@@ -1315,7 +1315,6 @@ return updateFormArtworkImage(imageElement,pokemon,form,shiny);
 let pokemonList=[],selectedPokemon=null,editingId=null;
 
 const dexGoTeamBuilderCache={};
-const dexGoComparisonCache={};
 function getTeamBuilderOwnedIds(){
 return [...new Set(getCollection().map(item=>Number(item.pokemonId)).filter(id=>Number.isFinite(id)&&id>0))].sort((a,b)=>a-b);
 }
