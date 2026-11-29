@@ -699,6 +699,11 @@ if(element)element.scrollIntoView({behavior:"smooth",block:"start"});
 function openMenuSection(sectionId){
 const navButtons=document.querySelectorAll("nav button");
 if(sectionId==="pokedex"){showSection("pokedex");closeMenu();return;}
+if(sectionId==="dataUpdates"){
+showSection("dataUpdates");
+closeMenu();
+return;
+}
 const targetIndex={home:0,add:1,collection:2,pokedex:3,generationProgress:4,backgroundGallery:5,stats:6,ranking:7}[sectionId];
 if(targetIndex===undefined)return;
 showSection(sectionId,navButtons[targetIndex]);
