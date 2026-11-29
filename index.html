@@ -713,7 +713,8 @@ updateAccentPokemon(accent);
 const savedTheme=localStorage.getItem("dexGoTheme");
 const preferred=savedTheme||"system";
 applyTheme(preferred,false);
-applyAccent(localStorage.getItem("dexGoAccent")||"blue",false);\n  updateAccentPokemon(localStorage.getItem("dexGoAccent")||"blue");
+applyAccent(localStorage.getItem("dexGoAccent")||"blue",false);
+  updateAccentPokemon(localStorage.getItem("dexGoAccent")||"blue");
 if(window.matchMedia){
 const media=window.matchMedia("(prefers-color-scheme: dark)");
 const handleSystemThemeChange=function(){
