@@ -1617,7 +1617,8 @@ const owned=ownedIds.has(Number(pokemon.id));
 const card=document.createElement("button");
 card.type="button";
 card.className="pokedex-card "+(owned?"owned":"missing");
-card.innerHTML='<div class="pokedex-card-art"><img src="'+getPokemonArtwork(pokemon)+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"></div><div class="pokedex-card-number">#'+String(pokemon.id).padStart(3,"0")+'</div><div class="pokedex-card-name">'+formatPokemonName(pokemon.name)+'</div><div class="pokedex-card-status">'+(owned?"✅ Owned":"❌ Missing")+'</div>';
+if((ownedCounts.get(Number(pokemon.id))||0)>1)card.classList.add("duplicate");
+card.innerHTML='<div class="pokedex-card-art"><img src="'+getPokemonArtwork(pokemon)+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"></div><div class="pokedex-card-number">#'+String(pokemon.id).padStart(3,"0")+'</div><div class="pokedex-card-name">'+formatPokemonName(pokemon.name)+'</div><div class="pokedex-card-status">'+(owned?"✅ Owned":"❌ Missing")+'</div><div class="pokedex-card-count">'+((ownedCounts.get(Number(pokemon.id))||0)>1?"📦 "+ownedCounts.get(Number(pokemon.id))+" records":"")+'</div>';
 card.onclick=()=>{
 if(owned){
 showSection("collection",document.querySelectorAll("nav button")[3]);
