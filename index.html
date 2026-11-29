@@ -1776,7 +1776,7 @@ const status=document.getElementById("backgroundGalleryStatus")?.value||"all";
 const collectedNames=new Set([...counts.keys()].filter(name=>specialBackgrounds.some(bg=>bg.name===name)));
 const total=specialBackgrounds.length;
 const collected=collectedNames.size;
-const records=[...counts.values()].reduce((sum,count)=>sum+count,0);
+const records=[...counts.entries()].filter(([name])=>specialBackgrounds.some(bg=>bg.name===name)).reduce((sum,[,count])=>sum+count,0);
 const collectedEl=document.getElementById("backgroundGalleryCollected");
 const totalEl=document.getElementById("backgroundGalleryTotal");
 const recordsEl=document.getElementById("backgroundGalleryRecords");
@@ -1802,9 +1802,11 @@ return;
 }
 filtered.forEach(bg=>{
 const count=counts.get(bg.name)||0;
+const ownedPokemon=count?collection.find(item=>String(item.background||"").trim()===bg.name):null;
+const artwork=ownedPokemon?getPokemonArtwork(ownedPokemon):"https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/pokemon_icon_025_00.png";
 const card=document.createElement("div");
 card.className="background-gallery-card "+(count?"owned":"unowned");
-card.innerHTML='<div class="background-gallery-art" style="background:'+bg.theme+'"><img src="'+(count&&collection.find(item=>String(item.background||"").trim()===bg.name?getPokemonArtwork(collection.find(item=>String(item.background||"").trim()===bg.name)):"https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/pokemon_icon_025_00.png")+'" alt="Background preview"></div><div class="background-gallery-info"><div class="background-gallery-name">'+bg.name+'</div><div class="background-gallery-meta"><span>'+((bg.name.match(/20\d{2}/)||["Special"])[0])+'</span><span>'+count+' record'+(count===1?"":"s")+'</span></div><div class="background-gallery-owned">'+(count?"✅ Collected":"❌ Missing")+'</div></div>';
+card.innerHTML='<div class="background-gallery-art" style="background:'+bg.theme+'"><img src="'+artwork+'" alt="Background preview"></div><div class="background-gallery-info"><div class="background-gallery-name">'+bg.name+'</div><div class="background-gallery-meta"><span>'+((bg.name.match(/20\\d{2}/)||["Special"])[0])+'</span><span>'+count+' record'+(count===1?"":"s")+'</span></div><div class="background-gallery-owned">'+(count?"✅ Collected":"❌ Missing")+'</div></div>';
 grid.appendChild(card);
 });
 }
