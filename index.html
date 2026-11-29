@@ -442,7 +442,7 @@ html{scroll-behavior:auto}
 <div id="homeProgressLabel" class="progress-text">0 / 1025 Pokémon collected</div>
 </div>
 </div>
-<img class="home-hero-art" src="https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/pokemon_icon_025_00.png" alt="Pikachu">
+<img id="homeHeroPokemon" class="home-hero-art" src="https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/pokemon_icon_025_00.png" alt="Pikachu">
 </div>
 
 <div class="home-quick-actions">
@@ -691,14 +691,30 @@ const select=document.getElementById("accentSelect");
 if(select&&select.value!==selected)select.value=selected;
 if(persist)localStorage.setItem("dexGoAccent",selected);
 }
+const dexGoAccentPokemon={
+blue:{id:"007",name:"Squirtle"},
+purple:{id:"094",name:"Gengar"},
+green:{id:"001",name:"Bulbasaur"},
+red:{id:"004",name:"Charmander"},
+gold:{id:"025",name:"Pikachu"}
+};
+function updateAccentPokemon(accent){
+const selected=dexGoAccentPokemon[accent]||dexGoAccentPokemon.blue;
+const image=document.getElementById("homeHeroPokemon");
+if(!image)return;
+image.src="https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/pokemon_icon_"+selected.id+"_00.png";
+image.alt=selected.name;
+}
 function setAccentPreference(accent){
 applyAccent(accent,true);
+updateAccentPokemon(accent);
 }
 (function(){
 const savedTheme=localStorage.getItem("dexGoTheme");
 const preferred=savedTheme||"system";
 applyTheme(preferred,false);
 applyAccent(localStorage.getItem("dexGoAccent")||"blue",false);
+  updateAccentPokemon(localStorage.getItem("dexGoAccent")||"blue");
 if(window.matchMedia){
 const media=window.matchMedia("(prefers-color-scheme: dark)");
 const handleSystemThemeChange=function(){
