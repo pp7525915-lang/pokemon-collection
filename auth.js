@@ -1,9 +1,9 @@
 /* Dex Go Account System — Part 30A
-   Configure the two values below with your Supabase project settings.
-   The anon/publishable key is safe for browser use; never put a service-role key here.
+   Supabase browser configuration.
+   The publishable key is safe for browser use; never put a secret/service-role key here.
 */
-const DEX_GO_SUPABASE_URL = "";
-const DEX_GO_SUPABASE_ANON_KEY = "";
+const DEX_GO_SUPABASE_URL = "https://iskjaqzegrzuqmckhutd.supabase.co";
+const DEX_GO_SUPABASE_ANON_KEY = "sb_publishable_nteVgtGKXPPJhgsY65lR1Q__ys6ZGIr";
 
 let dexGoSupabase = null;
 
@@ -42,7 +42,7 @@ function dexGoSetAccountState(user){
 async function dexGoInitAuth(){
   if(!DEX_GO_SUPABASE_URL||!DEX_GO_SUPABASE_ANON_KEY){
     dexGoSetAccountState(null);
-    dexGoAccountMessage("Account backend is not connected yet. Add your Supabase project URL and anon key to auth.js to enable login.",true);
+    dexGoAccountMessage("Account backend is not connected yet. Add your Supabase project URL and publishable key to auth.js to enable login.",true);
     return;
   }
   if(!window.supabase||!window.supabase.createClient){
