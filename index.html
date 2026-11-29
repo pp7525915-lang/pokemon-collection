@@ -448,6 +448,7 @@ html{scroll-behavior:auto}
 
 <div class="home-activity">
 <div class="home-section-title"><h2>📋 Recent Activity</h2><p>Your latest Dex Go actions</p></div>
+<div style="display:flex;justify-content:flex-end;margin:-6px 0 10px"><button class="secondary-btn" type="button" onclick="dexGoClearActivityLog()">🧹 Clear Activity</button></div>
 <div id="homeActivityLog" class="home-activity-list"></div>
 </div>
 
@@ -1196,13 +1197,40 @@ function dexGoRenderActivityLog(){
 const box=document.getElementById("homeActivityLog");
 if(!box)return;
 const items=JSON.parse(localStorage.getItem("dexGoActivityLog")||"[]");
-if(!items.length){box.innerHTML='<div class="home-activity-empty">No activity yet. Add your first Pokémon to start your log.</div>';return;}
-box.innerHTML=items.slice(0,8).map(item=>'<div class="home-activity-item"><div class="home-activity-icon">'+(item.icon||"📌")+'</div><div class="home-activity-text">'+item.text+'</div><div class="home-activity-time">'+dexGoFormatActivityTime(item.timestamp)+'</div></div>').join("");
+box.replaceChildren();
+if(!items.length){
+const empty=document.createElement("div");
+empty.className="home-activity-empty";
+empty.textContent="No activity yet. Add your first Pokémon to start your log.";
+box.appendChild(empty);
+return;
+}
+items.slice(0,8).forEach(item=>{
+const row=document.createElement("div");
+row.className="home-activity-item";
+const icon=document.createElement("div");
+icon.className="home-activity-icon";
+icon.textContent=item.icon||"📌";
+const text=document.createElement("div");
+text.className="home-activity-text";
+text.textContent=String(item.text||"Activity");
+const time=document.createElement("div");
+time.className="home-activity-time";
+time.textContent=dexGoFormatActivityTime(item.timestamp);
+row.append(icon,text,time);
+box.appendChild(row);
+});
 }
 function dexGoAddActivity(text,icon="📌"){
 const items=JSON.parse(localStorage.getItem("dexGoActivityLog")||"[]");
-items.unshift({text:String(text),icon,timestamp:new Date().toISOString()});
+items.unshift({text:String(text),icon:String(icon||"📌"),timestamp:new Date().toISOString()});
 localStorage.setItem("dexGoActivityLog",JSON.stringify(items.slice(0,30)));
+dexGoRenderActivityLog();
+}
+function dexGoClearActivityLog(){
+if(!localStorage.getItem("dexGoActivityLog"))return;
+if(!confirm("Clear your recent activity log?"))return;
+localStorage.removeItem("dexGoActivityLog");
 dexGoRenderActivityLog();
 }
 
