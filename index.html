@@ -1580,8 +1580,8 @@ const target=Number(match[2]);
 const operator=match[1]||"=";
 if(operator===">"&&!(actual>target))return false;
 if(operator===">="&&!(actual>=target))return false;
-if(operator===" <"&&!(actual<target))return false;
-if(operator===" <="&&!(actual<=target))return false;
+if(operator==="<"&&!(actual<target))return false;
+if(operator==="<="&&!(actual<=target))return false;
 if(operator==="="&&actual!==target)return false;
 }
 return true;
