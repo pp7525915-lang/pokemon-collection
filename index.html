@@ -1193,10 +1193,14 @@ if(diff<3600000)return Math.floor(diff/60000)+"m ago";
 if(diff<86400000)return Math.floor(diff/3600000)+"h ago";
 return date.toLocaleDateString(undefined,{day:"numeric",month:"short"});
 }
+function dexGoActivityStorageKey(){
+const userId=window.dexGoCurrentUserId||"guest";
+return userId==="guest"?"dexGoActivityLog":"dexGoActivityLog_"+userId;
+}
 function dexGoRenderActivityLog(){
 const box=document.getElementById("homeActivityLog");
 if(!box)return;
-const items=JSON.parse(localStorage.getItem("dexGoActivityLog")||"[]");
+const items=JSON.parse(localStorage.getItem(dexGoActivityStorageKey())||"[]");
 box.replaceChildren();
 if(!items.length){
 const empty=document.createElement("div");
@@ -1222,15 +1226,17 @@ box.appendChild(row);
 });
 }
 function dexGoAddActivity(text,icon="📌"){
-const items=JSON.parse(localStorage.getItem("dexGoActivityLog")||"[]");
+const key=dexGoActivityStorageKey();
+const items=JSON.parse(localStorage.getItem(key)||"[]");
 items.unshift({text:String(text),icon:String(icon||"📌"),timestamp:new Date().toISOString()});
-localStorage.setItem("dexGoActivityLog",JSON.stringify(items.slice(0,30)));
+localStorage.setItem(key,JSON.stringify(items.slice(0,30)));
 dexGoRenderActivityLog();
 }
 function dexGoClearActivityLog(){
-if(!localStorage.getItem("dexGoActivityLog"))return;
+const key=dexGoActivityStorageKey();
+if(!localStorage.getItem(key))return;
 if(!confirm("Clear your recent activity log?"))return;
-localStorage.removeItem("dexGoActivityLog");
+localStorage.removeItem(key);
 dexGoRenderActivityLog();
 }
 

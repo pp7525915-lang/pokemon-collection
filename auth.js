@@ -20,6 +20,7 @@ function dexGoAccountMessage(message,isError=false){
 }
 
 function dexGoSetAccountState(user){
+  window.dexGoCurrentUserId=user?.id||null;
   const guest=document.getElementById("accountGuestView");
   const signed=document.getElementById("accountUserView");
   const status=document.getElementById("accountStatusText");
@@ -179,9 +180,9 @@ async function dexGoSignIn(){
 
 async function dexGoSignOut(){
   if(!dexGoSupabase){dexGoAccountMessage("Account backend is not connected yet. Configure auth.js first.",true);return;}
+  if(typeof dexGoAddActivity==="function")dexGoAddActivity("Logged out of Dex Go","🚪");
   const {error}=await dexGoSupabase.auth.signOut();
   if(error){dexGoAccountMessage(error.message,true);return;}
-  if(typeof dexGoAddActivity==="function")dexGoAddActivity("Logged out of Dex Go","🚪");
   dexGoAccountMessage("Logged out successfully.");
 }
 
