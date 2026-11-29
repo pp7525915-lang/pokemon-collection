@@ -103,6 +103,7 @@ button{cursor:pointer}
 .collection-search-box label{display:block;font-size:12px;font-weight:bold;color:var(--muted);margin:0 0 4px}
 .collection-search-box input{width:100%;box-sizing:border-box;border-radius:14px;padding:11px 13px;border:1px solid var(--border);background:var(--surface-soft);font-size:14px;transition:border-color .2s ease,box-shadow .2s ease,background .2s ease}
 .collection-search-box input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.12);background:var(--surface)}
+.advanced-search-help{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;font-size:11px;color:var(--muted)}.advanced-search-help button{border:1px solid var(--border);background:var(--surface-soft);color:var(--text);border-radius:999px;padding:5px 8px;font-size:11px;cursor:pointer}.advanced-search-help button:hover{border-color:var(--primary)}
 .filter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .filter-row>div{min-width:0}
 .collection-filters label{display:block;font-size:11px;font-weight:bold;color:var(--muted);margin:0 0 4px}
@@ -614,8 +615,9 @@ html{scroll-behavior:auto}
 <div class="collection-filters">
 <div class="collection-search-box">
 <label for="collectionSearch">🔎 Search My Pokémon</label>
-<input id="collectionSearch" type="text" placeholder="Name, #, move, event...">
+<input id="collectionSearch" type="text" placeholder="Pikachu, shiny:yes, type:fire, gen:1, cp:>=1500...">
 </div>
+<div class="advanced-search-help"><span>Try:</span><button type="button" onclick="setAdvancedSearchExample('shiny:yes')">shiny:yes</button><button type="button" onclick="setAdvancedSearchExample('type:fire')">type:fire</button><button type="button" onclick="setAdvancedSearchExample('gen:1')">gen:1</button><button type="button" onclick="setAdvancedSearchExample('cp:>=1500')">cp:&gt;=1500</button></div>
 <div class="filter-row"><div>
 <label for="ivFilter">IV Stars</label>
 <select id="ivFilter">
@@ -1533,6 +1535,64 @@ if(id<=905)return{number:8,name:"Galar"};
 return{number:9,name:"Paldea"};
 }
 
+function parseAdvancedCollectionSearch(query){
+const tokens=String(query||"").trim().match(/(?:[^\s"]+|"[^"]*")+/g)||[];
+const filters={terms:[]};
+tokens.forEach(token=>{
+const match=token.match(/^([a-z]+):(.+)$/i);
+if(!match){filters.terms.push(token.replace(/^"|"$/g,"").toLowerCase());return;}
+const key=match[1].toLowerCase();
+const value=match[2].replace(/^"|"$/g,"").toLowerCase();
+if(["name","id","type","gen","generation","iv","shiny","lucky","variant","form","event","background","move","cp"].includes(key)){
+(filters[key]||(filters[key]=[])).push(value);
+}else{
+filters.terms.push(token.toLowerCase());
+}
+});
+return filters;
+}
+function matchesAdvancedCollectionSearch(pokemon,filters){
+const searchableText=[pokemon.name,pokemon.pokemonId,pokemon.fastMove,pokemon.chargedMove,pokemon.costume,pokemon.event,pokemon.background,pokemon.type,pokemon.form,pokemon.variant].join(" ").toLowerCase();
+if(filters.terms.some(term=>!searchableText.includes(term)))return false;
+const checks=[
+["name",value=>String(pokemon.name||"").toLowerCase().includes(value)],
+["id",value=>String(pokemon.pokemonId||"")===value||String(pokemon.pokemonId||"").padStart(3,"0")===value],
+["type",value=>(pokemon.type||"").split(",").map(v=>v.trim().toLowerCase()).includes(value)],
+["gen",value=>String(getGenerationInfo(pokemon.pokemonId).number)===value],
+["generation",value=>String(getGenerationInfo(pokemon.pokemonId).number)===value],
+["iv",value=>String(getAppraisalStarCount(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV))===value],
+["shiny",value=>((pokemon.shiny===true)===(value==="yes"||value==="true"))],
+["lucky",value=>((pokemon.lucky===true)===(value==="yes"||value==="true"))],
+["variant",value=>(pokemon.variant||"Normal").toLowerCase().includes(value)],
+["form",value=>(pokemon.form||"Normal").toLowerCase().includes(value)],
+["event",value=>(pokemon.event||"").toLowerCase().includes(value)],
+["background",value=>(pokemon.background||"").toLowerCase().includes(value)],
+["move",value=>(String(pokemon.fastMove||"")+" "+String(pokemon.chargedMove||"")).toLowerCase().includes(value)]
+];
+for(const [key,check] of checks){
+if((filters[key]||[]).some(value=>!check(value)))return false;
+}
+for(const expression of filters.cp||[]){
+const match=expression.match(/^(>=|<=|>|<|=)?\s*(\d+)$/);
+if(!match)continue;
+const actual=Number(pokemon.cp||0);
+const target=Number(match[2]);
+const operator=match[1]||"=";
+if(operator===">"&&!(actual>target))return false;
+if(operator===">="&&!(actual>=target))return false;
+if(operator===" <"&&!(actual<target))return false;
+if(operator===" <="&&!(actual<=target))return false;
+if(operator==="="&&actual!==target)return false;
+}
+return true;
+}
+function setAdvancedSearchExample(value){
+const input=document.getElementById("collectionSearch");
+if(!input)return;
+input.value=value;
+renderCollection();
+input.focus();
+}
 function getCollectionFilters(){
 return{
 search:document.getElementById("collectionSearch").value.toLowerCase().trim(),
@@ -1652,11 +1712,11 @@ const summary=document.getElementById("collectionFilterSummary");if(summary)summ
 return;
 }
 const filters=getCollectionFilters();
+const advancedSearch=parseAdvancedCollectionSearch(filters.search);
 const filteredCollection=collection.filter(pokemon=>{
 const generation=getGenerationInfo(pokemon.pokemonId);
 const stars=getAppraisalStarCount(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
-const searchableText=[pokemon.name,pokemon.pokemonId,pokemon.fastMove,pokemon.chargedMove,pokemon.costume,pokemon.event,pokemon.background,pokemon.type,pokemon.form,pokemon.variant].join(" ").toLowerCase();
-if(filters.search&&!searchableText.includes(filters.search))return false;
+if(filters.search&&!matchesAdvancedCollectionSearch(pokemon,advancedSearch))return false;
 if(filters.iv!=="all"&&Number(filters.iv)!==stars)return false;
 if(filters.generation!=="all"&&Number(filters.generation)!==generation.number)return false;
 if(filters.costume&&!(pokemon.costume||"").toLowerCase().includes(filters.costume))return false;
