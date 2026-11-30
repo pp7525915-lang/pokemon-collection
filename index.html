@@ -2206,6 +2206,78 @@ const card=document.createElement("button");
 card.type="button";
 card.className="pokedex-card "+(owned?"owned":"missing");
 if((ownedCounts.get(Number(pokemon.id))||0)>1)card.classList.add("duplicate");
+card.innerHTML='<div class="pokedex-card-art"><img src="'+getPokemonArtwork(pokemon)+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"></div><div class="pokedex-card-number">#'+String(pokemon.id).padStart(3,"0")+'</div><div class="pokedex-card-name">'+formatPokemonName(pokemon.name)+'</div><div class="pokedex-card-status">'+(owned?"✅ Owned":"❌ Missing")+'</div><div class="pokedex-card-count">'+((ownedCounts.get(Number(pokemon.id))||0)>1?"📦 "+ownedCounts.get(Number(pokemon.id))+" records":"")+'</div>';
+card.onclick=()=>{
+if(owned){
+showSection("collection",document.querySelectorAll("nav button")[3]);
+}else{
+selectedPokemon=pokemon;
+document.getElementById("pokemonSelect").value=String(pokemon.id);
+document.getElementById("pokemonSearch").value=formatPokemonName(pokemon.name);
+showSection("add",document.querySelectorAll("nav button")[3]);
+renderSelectedPokemonPreview();
+}
+};
+box.appendChild(card);
+});
+}
+
+function renderCollection(){
+const collection=getCollection();
+const collectionList=document.getElementById("collectionList");
+if(!collectionList)return;
+collectionList.innerHTML='<div class="my-pokemon-grid"></div>';
+const collectionGrid=collectionList.querySelector(".my-pokemon-grid");
+if(collection.length===0){
+collectionList.innerHTML='<div class="panel"><p>No Pokémon added yet.</p></div>';
+const summary=document.getElementById("collectionFilterSummary");if(summary)summary.textContent="Showing 0 of 0 Pokémon";
+return;
+}
+const filters=getCollectionFilters();
+const advancedSearch=parseAdvancedCollectionSearch(filters.search);
+const filteredCollection=collection.filter(pokemon=>{
+const generation=getGenerationInfo(pokemon.pokemonId);
+const stars=getAppraisalStarCount(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
+if(filters.search&&!matchesAdvancedCollectionSearch(pokemon,advancedSearch))return false;if(advancedSearch.tags&&!(Array.isArray(pokemon.tags)?pokemon.tags:[]).some(tag=>String(tag).toLowerCase().includes(advancedSearch.tags)))return false;
+if(filters.iv!=="all"&&Number(filters.iv)!==stars)return false;
+if(filters.generation!=="all"&&Number(filters.generation)!==generation.number)return false;
+if(filters.costume&&!(pokemon.costume||"").toLowerCase().includes(filters.costume))return false;
+if(filters.event&&!(pokemon.event||"").toLowerCase().includes(filters.event))return false;
+if(filters.background&&!(pokemon.background||"").toLowerCase().includes(filters.background))return false;if(filters.tags&&!(Array.isArray(pokemon.tags)?pokemon.tags:[]).some(tag=>String(tag).toLowerCase().includes(filters.tags)))return false;
+if(filters.shiny!=="all"&&((pokemon.shiny===true)!==(filters.shiny==="yes")))return false;
+if(filters.lucky!=="all"&&((pokemon.lucky===true)!==(filters.lucky==="yes")))return false;
+if(filters.type&&filters.type!=="all"&&!(pokemon.type||"").split(", ").map(value=>value.toLowerCase()).includes(filters.type.toLowerCase()))return false;
+if(filters.form&&filters.form!=="all"&&(pokemon.form||"Normal")!==filters.form)return false;
+if(filters.variant&&filters.variant!=="all"&&(pokemon.variant||"Normal")!==filters.variant)return false;
+return true;
+});
+const summary=document.getElementById("collectionFilterSummary");
+if(summary)summary.textContent="Showing "+filteredCollection.length+" of "+collection.length+" Pokémon";
+if(filteredCollection.length===0){
+collectionList.innerHTML='<div class="panel"><p>No Pokémon match your filters.</p></div>';return;
+}
+filteredCollection.forEach(pokemon=>{
+const image=getPokemonArtwork(pokemon);
+const stars=getAppraisalStars(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
+const total=getIVTotal(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
+const ivPercent=Number.isFinite(Number(pokemon.ivPercent))?Number(pokemon.ivPercent).toFixed(1):calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
+const hasIVValues=[pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV].some(value=>value!==undefined&&value!==null&&value!=="");
+const card=document.createElement("div");
+card.className="my-pokemon-card";
+const badges=[];const rawTags=Array.isArray(pokemon.tags)?pokemon.tags:(pokemon.tags?String(pokemon.tags).split(",").map(tag=>tag.trim()).filter(Boolean):[]);
+if(rawTags.length)rawTags.slice(0,4).forEach(tag=>{const tagNode=document.createElement("span");tagNode.className="collection-tag";tagNode.textContent=tag;badges.push(tagNode.outerHTML)});if(pokemon.shiny)badges.push('<span class="my-pokemon-badge shiny">✨ Shiny</span>');
+if(pokemon.lucky)badges.push('<span class="my-pokemon-badge lucky">🍀 Lucky</span>');
+if(pokemon.variant&&pokemon.variant!=="Normal")badges.push('<span class="my-pokemon-badge variant">'+pokemon.variant+'</span>');
+else if(pokemon.form&&pokemon.form!=="Normal")badges.push('<span class="my-pokemon-badge form">'+pokemon.form+'</span>');
+const backgroundImage=getSpecialBackgroundImage(pokemon.background);
+const backgroundStyle=pokemon.background?(backgroundImage?' style="background-image:url(\''+backgroundImage+'\');background-size:cover;background-position:center;"':' style="background:'+getSpecialBackgroundTheme(pokemon.background)+';"'):"";
+const details=[];
+if(pokemon.fastMove||pokemon.chargedMove)details.push("🥊 "+(pokemon.fastMove||"-")+" / "+(pokemon.chargedMove||"-"));
+if(pokemon.costume)details.push("👕 Costume: "+pokemon.costume);
+if(pokemon.event)details.push("🎉 Event: "+pokemon.event);
+if(pokemon.background)details.push("🖼️ Background: "+pokemon.background);if(Array.isArray(pokemon.tags)&&pokemon.tags.length)details.push("🏷️ Tags: "+pokemon.tags.join(", "));
+if(pokemon.caughtDate)details.push("📅 Caught: "+pokemon.caughtDate);
+if(pokemon.caughtPlace)details.push("📍 "+pokemon.caughtPlace);
 card.innerHTML='<div class="my-pokemon-top"><div class="my-pokemon-art-wrap'+(pokemon.background?" has-special-background":"")+'"'+backgroundStyle+'><img class="collection-artwork my-pokemon-art'+(pokemon.shiny?" shiny ":" ")+(pokemon.variant&&pokemon.variant!=="Normal"?pokemon.variant.toLowerCase().replace(/[^a-z0-9]+/g,"-"):"")+'" data-regional-artwork="true" src="'+image+'" alt="'+formatPokemonName(pokemon.name)+(pokemon.shiny?" shiny":"")+'" loading="lazy"><div class="my-pokemon-number">#'+String(pokemon.pokemonId).padStart(3,"0")+'</div></div><div><h3 class="my-pokemon-name">'+formatPokemonName(pokemon.name)+'</h3><div class="my-pokemon-type">'+(pokemon.type||"Type not set")+'</div><div class="my-pokemon-badges">'+badges.join("")+'</div></div></div><div class="my-pokemon-summary"><div class="my-pokemon-summary-item"><strong>⚡ '+(pokemon.cp||0)+'</strong><span>CP</span></div><div class="my-pokemon-summary-item"><strong>'+ivPercent+'%</strong><span>IV</span></div></div><div class="my-pokemon-expand-hint">Tap for full details</div><div class="my-pokemon-expanded-details"><div class="my-pokemon-stats"><div class="my-pokemon-stat"><strong>⚡ '+(pokemon.cp||0)+'</strong><span>CP</span></div><div class="my-pokemon-stat"><strong>❤️ '+(pokemon.hp||0)+'</strong><span>HP</span></div><div class="my-pokemon-stat"><strong>'+stars+'</strong><span>IV Stars</span></div></div><div class="my-pokemon-iv">IV '+calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)+'% · '+total+'/45</div>'+(details.length?'<div class="my-pokemon-details">'+details.map(item=>'<div>'+item+'</div>').join("")+'</div>':"")+'<div class="my-pokemon-actions"><button type="button" class="edit-btn" onclick="editPokemon('+pokemon.id+')">✏️ Edit</button><button type="button" class="delete-btn" onclick="deletePokemon('+pokemon.id+')">🗑️ Delete</button></div>';
 card.addEventListener("click",event=>{if(event.target.closest("button"))return;card.classList.toggle("expanded");});
 collectionGrid.appendChild(card);
