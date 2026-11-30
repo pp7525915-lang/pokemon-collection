@@ -37,6 +37,10 @@ body.dark .message{background:#052e16;color:#bbf7d0}
 /* Account */
 .account-header{display:flex;align-items:center;justify-content:space-between;gap:16px}.account-header h2{margin:3px 0}.account-header p{margin:0;color:var(--muted);font-size:14px}.account-avatar{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--surface-soft);border:1px solid var(--border);font-size:25px}.account-benefits{display:grid;gap:10px;margin:16px 0}.account-benefits>div{padding:13px;border:1px solid var(--border);border-radius:13px;background:var(--surface-soft)}.account-benefits strong{display:block}.account-benefits span{display:block;color:var(--muted);font-size:13px;margin-top:3px}.account-form{max-width:520px}.account-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.account-actions .primary-btn,.account-actions .secondary-btn{margin-top:10px}.account-link-btn{border:0;background:transparent;color:var(--primary);font-weight:bold;padding:10px 0;display:block;margin:auto}.account-user-card{display:grid;gap:10px}.account-user-card strong{display:block;font-size:17px}.account-user-card span{display:block;color:var(--muted);font-size:12px;margin-top:4px;word-break:break-all}.account-user-card .secondary-btn{margin-top:4px}@media(max-width:500px){.account-actions{grid-template-columns:1fr}.account-header{align-items:flex-start}}
 
+
+/* News & notifications */
+.news-list{display:grid;gap:12px;margin-top:14px}.news-card{padding:15px;border:1px solid var(--border);border-radius:15px;background:var(--surface-soft)}.news-card h3{margin:0 0 5px;font-size:16px}.news-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}.news-meta{display:flex;justify-content:space-between;gap:8px;margin-top:9px;font-size:11px;color:var(--muted)}.news-new{color:var(--primary);font-weight:800}.news-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.news-actions button{width:auto;margin-top:0;padding:10px 13px;font-size:13px}.notification-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:5px;border-radius:999px;background:#dc2626;color:#fff;font-size:10px;line-height:1}.notification-badge[hidden]{display:none}
+
 /* Raid / Damage Calculator */
 .raid-calculator-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.raid-calculator-tools>div{min-width:0}.raid-calculator-note{margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);font-size:12px}.raid-calculator-result{margin-top:14px}.raid-calculator-card{padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-soft)}.raid-calculator-card h3{margin:0 0 10px}.raid-calculator-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.raid-calculator-stat{padding:10px;border-radius:11px;background:var(--surface);border:1px solid var(--border);text-align:center}.raid-calculator-stat strong{display:block;font-size:18px}.raid-calculator-stat span{display:block;color:var(--muted);font-size:11px;margin-top:2px}.raid-calculator-chip{display:inline-block;padding:5px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:12px;font-weight:bold;margin:3px}.raid-calculator-warning{margin-top:10px;color:var(--muted);font-size:12px}@media(max-width:599px){.raid-calculator-tools{grid-template-columns:1fr}.raid-calculator-grid{grid-template-columns:1fr 1fr}}
 
@@ -452,6 +456,7 @@ main{max-width:1200px;padding:20px}
 <button class="menu-item" type="button" onclick="openMenuSection('stats')">📊 Stats<small>Collection statistics</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('ranking')">🏆 Ranking<small>Collection rankings</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('account')">👤 Account<small>Login &amp; cloud sync</small></button>
+<button class="menu-item" type="button" onclick="openMenuSection('news')">🔔 News &amp; Updates <span id="newsNotificationBadge" class="notification-badge" hidden>0</span><small>Dex Go updates &amp; notifications</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('backup')">💾 Backup &amp; Restore<small>Save or restore your collection</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('artwork')">🎨 Artwork &amp; Variants<small>Forms, shiny &amp; variants</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('scanner')">🔍 Screenshot Scanner<small>Scan a Pokémon GO screenshot</small></button>
@@ -467,6 +472,19 @@ main{max-width:1200px;padding:20px}
 </div>
 </div>
 <main>
+<section id="news" class="panel-section">
+<div class="panel">
+<div class="account-header">
+<div><span class="home-kicker">Dex Go Updates</span><h2>🔔 News &amp; Notifications</h2><p>See important Dex Go updates and mark them as read.</p></div>
+<div class="account-avatar">🔔</div>
+</div>
+<div id="newsList" class="news-list"></div>
+<div class="news-actions">
+<button class="secondary-btn" type="button" onclick="dexGoMarkAllNewsRead()">✓ Mark all as read</button>
+<button class="secondary-btn" type="button" onclick="dexGoResetNewsRead()">↺ Reset notifications</button>
+</div>
+</div>
+</section>
 <section id="account" class="account-section">
 <div class="panel account-panel">
 <div class="account-header">
@@ -905,6 +923,7 @@ backgroundGallery:()=>showSection("backgroundGallery"),
 stats:()=>showSection("stats"),
 ranking:()=>showSection("ranking"),
 account:()=>showSection("account"),
+news:()=>{showSection("news");dexGoRenderNews();},
 dataUpdates:()=>{showSection("dataUpdates");if(typeof refreshPokemonData==="function")refreshPokemonData();},
 teamBuilder:()=>{showSection("teamBuilder");if(typeof populateTeamBuilderSelectors==="function")populateTeamBuilderSelectors();},
 raidCalculator:()=>{showSection("raidCalculator");if(typeof populateRaidCalculator==="function")populateRaidCalculator();},
@@ -1842,6 +1861,38 @@ preview.style.display="block";
 preview.innerHTML=`<strong>IV: ${percentage}% (${total}/45)</strong><br><span style="font-size:22px;">${stars||"0★"}</span>`;
 }
 
+
+const DEX_GO_NEWS=[
+{id:"pokedex-progress",date:"2026-11-30",title:"Pokédex progress fixed",text:"Pokédex ownership and completion progress now use the loaded Pokémon data and no longer depend on fragile navigation selectors."},
+{id:"collection-sharing",date:"2026-11-30",title:"Collection sharing added",text:"You can create a read-only share link for your current Dex Go collection. Your collection stays private unless you choose to share it."},
+{id:"gender-tracking",date:"2026-11-30",title:"Gender tracking added",text:"My Pokémon now supports Male, Female, Genderless, and Unknown gender values with filtering and advanced search."}
+];
+function dexGoNewsReadKey(){return "dexGoNewsRead_"+(window.dexGoCurrentUserId||"guest");}
+function dexGoGetReadNews(){try{const value=JSON.parse(localStorage.getItem(dexGoNewsReadKey())||"[]");return Array.isArray(value)?value:[];}catch(error){return [];}}
+function dexGoRenderNews(){
+const box=document.getElementById("newsList"); if(!box)return;
+const read=dexGoGetReadNews(); box.replaceChildren();
+DEX_GO_NEWS.forEach(item=>{
+const card=document.createElement("div"); card.className="news-card";
+const title=document.createElement("h3"); title.textContent=item.title;
+const body=document.createElement("p"); body.textContent=item.text;
+const meta=document.createElement("div"); meta.className="news-meta";
+const date=document.createElement("span"); date.textContent=item.date;
+const status=document.createElement("span"); status.className=read.includes(item.id)?"":"news-new"; status.textContent=read.includes(item.id)?"Read":"NEW";
+meta.append(date,status); card.append(title,body,meta); box.appendChild(card);
+});
+const unread=DEX_GO_NEWS.filter(item=>!read.includes(item.id)).length;
+const badge=document.getElementById("newsNotificationBadge");
+if(badge){badge.textContent=String(unread);badge.hidden=unread===0;}
+}
+function dexGoMarkAllNewsRead(){
+localStorage.setItem(dexGoNewsReadKey(),JSON.stringify(DEX_GO_NEWS.map(item=>item.id)));
+dexGoRenderNews();
+}
+function dexGoResetNewsRead(){
+localStorage.removeItem(dexGoNewsReadKey());
+dexGoRenderNews();
+}
 
 function dexGoFormatActivityTime(timestamp){
 const date=new Date(timestamp);
