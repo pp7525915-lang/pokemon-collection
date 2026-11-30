@@ -498,6 +498,15 @@ main{max-width:1200px;padding:20px}
 </div>
 <div id="accountSyncNotice" class="message" style="display:block">Your account is ready for cloud sync. Collection sync will be added in Part 31.</div>
 </div>
+<div class="collection-sharing-card">
+<div class="account-benefits"><div><strong>🔗 Collection Sharing</strong><span>Create a read-only link containing your current collection.</span></div><div><strong>🔒 Private by default</strong><span>Your collection stays local unless you choose to create a share link.</span></div></div>
+<div class="account-form">
+<label for="collectionVisibility">Sharing</label>
+<select id="collectionVisibility"><option value="private">🔒 Private</option><option value="public">🔗 Shareable Link</option></select>
+<button class="primary-btn" type="button" onclick="dexGoCreateCollectionShare()">🔗 Create Share Link</button>
+<div id="collectionShareMessage" class="message" role="status" aria-live="polite"></div>
+</div>
+</div>
 <div id="accountMessage" class="message" role="status" aria-live="polite"></div>
 </div>
 </section>
@@ -1881,6 +1890,81 @@ const items=JSON.parse(localStorage.getItem(key)||"[]");
 items.unshift({text:String(text),icon:String(icon||"📌"),timestamp:new Date().toISOString()});
 localStorage.setItem(key,JSON.stringify(items.slice(0,30)));
 dexGoRenderActivityLog();
+}
+function dexGoCreateCollectionShare(){
+const visibility=document.getElementById("collectionVisibility")?.value||"private";
+const box=document.getElementById("collectionShareMessage");
+if(visibility!=="public"){
+if(box){box.textContent="Your collection remains private on this device.";box.style.display="block";}
+return;
+}
+const collection=typeof getCollection==="function"?getCollection():[];
+const payload={version:1,app:"Dex Go",sharedAt:new Date().toISOString(),collection};
+try{
+const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+const shareUrl=window.location.origin+window.location.pathname+"#sharedCollection="+encoded;
+if(shareUrl.length>180000)throw new Error("share link too large");
+const shareData={title:"My Dex Go Collection",text:"View my Dex Go collection",url:shareUrl};
+if(navigator.share){
+navigator.share(shareData).then(()=>{if(box){box.textContent="Share link opened.";box.style.display="block";}}).catch(()=>{});
+}else if(navigator.clipboard&&navigator.clipboard.writeText){
+navigator.clipboard.writeText(shareUrl).then(()=>{if(box){box.textContent="Share link copied to clipboard.";box.style.display="block";}});
+}else{
+window.prompt("Copy your Dex Go share link:",shareUrl);
+}
+}catch(error){
+if(box){box.textContent="This collection is too large to fit in a share link. Use Backup & Restore instead.";box.style.display="block";}
+}
+}
+function dexGoLoadSharedCollection(){
+const match=window.location.hash.match(/^#sharedCollection=(.+)$/);
+if(!match)return;
+try{
+const payload=JSON.parse(decodeURIComponent(escape(atob(match[1]))));
+if(!payload||payload.app!=="Dex Go"||!Array.isArray(payload.collection))throw new Error("Invalid shared collection");
+const overlay=document.createElement("div");
+overlay.id="dexGoSharedCollectionOverlay";
+overlay.style.cssText="position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--text);overflow:auto;padding:18px";
+const header=document.createElement("div");
+header.style.cssText="max-width:900px;margin:0 auto 16px;display:flex;justify-content:space-between;align-items:center;gap:12px";
+const title=document.createElement("h2");
+title.textContent="🔗 Shared Dex Go Collection";
+const close=document.createElement("button");
+close.className="secondary-btn";close.textContent="Close";close.type="button";
+close.onclick=()=>overlay.remove();
+header.append(title,close);
+const summary=document.createElement("p");
+const records=payload.collection;
+const unique=new Set(records.map(item=>String(item.pokemonId||item.name||""))).size;
+const shiny=records.filter(item=>item.shiny).length;
+summary.textContent=records.length+" records • "+unique+" species • "+shiny+" shiny";
+const grid=document.createElement("div");
+grid.style.cssText="max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px";
+records.slice(0,500).forEach(item=>{
+const card=document.createElement("div");
+card.className="panel";
+card.style.margin="0";
+const name=document.createElement("strong");
+name.textContent=String(item.name||"Unknown Pokémon");
+const details=document.createElement("div");
+details.style.cssText="font-size:12px;color:var(--muted);margin-top:6px";
+const parts=[];
+if(item.cp)parts.push("CP "+item.cp);
+if(item.ivPercent!=null)parts.push("IV "+item.ivPercent+"%");
+if(item.shiny)parts.push("✨ Shiny");
+if(item.lucky)parts.push("🍀 Lucky");
+if(item.gender&&item.gender!=="Unknown")parts.push("⚥ "+item.gender);
+details.textContent=parts.join(" • ")||"Collection record";
+card.append(name,details);grid.appendChild(card);
+});
+const note=document.createElement("p");
+note.style.cssText="max-width:900px;margin:16px auto;color:var(--muted);font-size:12px";
+note.textContent=records.length>500?"Showing the first 500 records for performance.":"Read-only shared view. Your own collection is not changed.";
+overlay.append(header,summary,grid,note);
+document.body.appendChild(overlay);
+}catch(error){
+console.error("Dex Go shared collection error:",error);
+}
 }
 function dexGoClearActivityLog(){
 const key=dexGoActivityStorageKey();
@@ -5368,6 +5452,7 @@ document.getElementById("movesDatabaseType")?.addEventListener("change",renderMo
 document.getElementById("movesDatabaseSearch")?.addEventListener("input",renderMovesDatabase);
 populateTeamBuilderSelectors();
 dexGoRenderActivityLog();
+dexGoLoadSharedCollection();
 </script>
 </body>
 </html>
