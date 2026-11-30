@@ -1012,38 +1012,51 @@ return regionalArtworkPromiseCache[cacheKey];
 }
 
 async function getRegionalArtworkUncached(pokemon,form,shiny){
-const regionSuffix={Alolan:"alola",Galarian:"galar",Hisuian:"hisui",Paldean:"paldea"}[form];
-const regionalSlugFallbacks={
+const regionKey={Alolan:"alola",Galarian:"galar",Hisuian:"hisui",Paldean:"paldea"}[form];
+const pokemonId=String(pokemon&& (pokemon.pokemonId||pokemon.id)||"");
+const explicitRegionalSlug={
 "128":{
 "Paldean Combat Breed":"tauros-paldea-combat-breed",
 "Paldean Blaze Breed":"tauros-paldea-blaze-breed",
 "Paldean Aqua Breed":"tauros-paldea-aqua-breed"
 }
 };
-const explicitSlug=(regionalSlugFallbacks[String(pokemon.pokemonId||pokemon.id)]||{})[form];
-if(!regionSuffix&&!explicitSlug)return getPokemonArtwork({...pokemon,shiny:!!shiny});
+const explicitSlug=(explicitRegionalSlug[pokemonId]||{})[form];
+if(!regionKey&&!explicitSlug)return getPokemonArtwork({...pokemon,shiny:!!shiny});
+const cacheKey=pokemonId+"|"+form+"|"+(shiny?"shiny":"normal");
+const candidates=[];
+if(explicitSlug)candidates.push(explicitSlug);
+if(regionKey){
 try{
-const baseName=String(pokemon.name||"").toLowerCase().trim();
-if(!baseName)return getPokemonArtwork({...pokemon,shiny:!!shiny});
-const pokemonSlug=explicitSlug||(
-baseName+"-"+regionSuffix
-);
-const regionalResponse=await fetch("https://pokeapi.co/api/v2/pokemon/"+encodeURIComponent(pokemonSlug));
-if(!regionalResponse.ok)throw new Error("Regional Pokémon not found: "+baseName+"-"+regionSuffix);
-const regionalData=await regionalResponse.json();
-const artwork=regionalData.sprites&&regionalData.sprites.other&&regionalData.sprites.other["official-artwork"];
+const speciesResponse=await fetch("https://pokeapi.co/api/v2/pokemon-species/"+encodeURIComponent(pokemonId));
+if(speciesResponse.ok){
+const speciesData=await speciesResponse.json();
+const varieties=Array.isArray(speciesData.varieties)?speciesData.varieties:[];
+const regionalVariety=varieties.find(item=>{
+const name=String(item&&item.pokemon&&item.pokemon.name||"").toLowerCase();
+return name.endsWith("-"+regionKey);
+});
+if(regionalVariety&&regionalVariety.pokemon&&regionalVariety.pokemon.name)candidates.push(regionalVariety.pokemon.name);
+}
+}catch(error){}
+}
+const baseName=String(pokemon&&pokemon.name||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-");
+if(regionKey&&baseName)candidates.push(baseName+"-"+regionKey);
+for(const slug of [...new Set(candidates)]){
+try{
+const response=await fetch("https://pokeapi.co/api/v2/pokemon/"+encodeURIComponent(slug));
+if(!response.ok)continue;
+const data=await response.json();
+const artwork=data.sprites&&data.sprites.other&&data.sprites.other["official-artwork"];
 const url=shiny?(artwork&&artwork.front_shiny):(artwork&&artwork.front_default);
 if(url){
-const cacheKey=String(pokemon.pokemonId||pokemon.id)+"|"+form+"|"+(shiny?"shiny":"normal");
 regionalArtworkCache[cacheKey]=url;
 return url;
 }
-}catch(error){
-console.error("Dex Go regional artwork error:",error);
+}catch(error){}
 }
 return getPokemonArtwork({...pokemon,shiny:!!shiny});
 }
-
 const pokemonGoFormAssetCodes={
 "201":{A:"A",B:"B",C:"C",D:"D",E:"E",F:"F",G:"G",H:"H",I:"I",J:"J",K:"K",L:"L",M:"M",N:"N",O:"O",P:"P",Q:"Q",R:"R",S:"S",T:"T",U:"U",V:"V",W:"W",X:"X",Y:"Y",Z:"Z","!":"EXCLAMATION","?":"QUESTION"},
 "412":{"Plant Cloak":"PLANT","Sandy Cloak":"SANDY","Trash Cloak":"TRASH"},
