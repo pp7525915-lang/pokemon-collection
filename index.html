@@ -40,6 +40,10 @@ body.dark .message{background:#052e16;color:#bbf7d0}
 /* Raid / Damage Calculator */
 .raid-calculator-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.raid-calculator-tools>div{min-width:0}.raid-calculator-note{margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);font-size:12px}.raid-calculator-result{margin-top:14px}.raid-calculator-card{padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-soft)}.raid-calculator-card h3{margin:0 0 10px}.raid-calculator-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.raid-calculator-stat{padding:10px;border-radius:11px;background:var(--surface);border:1px solid var(--border);text-align:center}.raid-calculator-stat strong{display:block;font-size:18px}.raid-calculator-stat span{display:block;color:var(--muted);font-size:11px;margin-top:2px}.raid-calculator-chip{display:inline-block;padding:5px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:12px;font-weight:bold;margin:3px}.raid-calculator-warning{margin-top:10px;color:var(--muted);font-size:12px}@media(max-width:599px){.raid-calculator-tools{grid-template-columns:1fr}.raid-calculator-grid{grid-template-columns:1fr 1fr}}
 
+
+/* Trainer Profile */
+.trainer-profile-header{display:flex;align-items:center;gap:14px}.trainer-profile-avatar{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--surface-soft);border:1px solid var(--border);font-size:30px}.trainer-profile-header h2{margin:0}.trainer-profile-header p{margin:4px 0 0;color:var(--muted);font-size:13px}.trainer-profile-form{margin-top:16px}.trainer-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.trainer-profile-stat{padding:13px;border:1px solid var(--border);border-radius:14px;background:var(--surface-soft);text-align:center}.trainer-profile-stat strong{display:block;font-size:21px}.trainer-profile-stat span{display:block;color:var(--muted);font-size:11px;margin-top:3px}@media(max-width:500px){.trainer-profile-grid{grid-template-columns:1fr 1fr}}
+
 /* Menu */
 .menu-toggle{border:0;background:#e5e7eb;padding:11px 16px;border-radius:10px;font-weight:bold;white-space:nowrap}
 .menu-toggle.active{background:#111827;color:white}
@@ -427,6 +431,7 @@ html{scroll-behavior:auto}
 <button class="menu-item" type="button" onclick="openMenuSection('teamBuilder')">🥊 GBL Team Builder<small>Build a 3-Pokémon battle team</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('raidCalculator')">💥 Raid/Damage Calculator<small>Estimate battle damage</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('cpCalculator')">⚡ CP / Power-Up Calculator<small>Estimate CP and upgrade costs</small></button>
+<button class="menu-item" type="button" onclick="openMenuSection('trainerProfile')">👤 Trainer Profile<small>View your Dex Go progress</small></button>
 <button class="menu-item coming-soon" type="button" disabled>🛠️ More Tools<small>Coming as Dex Go grows</small></button>
 <button class="menu-item coming-soon" type="button" disabled>ℹ️ About Dex Go<small>Coming soon</small></button>
 </div>
@@ -464,6 +469,25 @@ html{scroll-behavior:auto}
 <div id="accountSyncNotice" class="message" style="display:block">Your account is ready for cloud sync. Collection sync will be added in Part 31.</div>
 </div>
 <div id="accountMessage" class="message" role="status" aria-live="polite"></div>
+</div>
+</section>
+<section id="trainerProfile">
+<div class="panel">
+<div class="trainer-profile-header">
+<div id="trainerProfileAvatar" class="trainer-profile-avatar">⚡</div>
+<div><span class="home-kicker">Dex Go Trainer</span><h2 id="trainerProfileName">Trainer Profile</h2><p id="trainerProfileSubtitle">Your collection progress at a glance.</p></div>
+</div>
+<div class="trainer-profile-form">
+<label for="trainerProfileNameInput">Trainer Name</label>
+<input id="trainerProfileNameInput" type="text" maxlength="24" placeholder="Enter your trainer name">
+<button class="primary-btn" type="button" onclick="saveTrainerProfile()">Save Profile</button>
+</div>
+<div class="trainer-profile-grid">
+<div class="trainer-profile-stat"><strong id="trainerProfilePokemonCount">0</strong><span>Pokémon Records</span></div>
+<div class="trainer-profile-stat"><strong id="trainerProfileSpeciesCount">0</strong><span>Species Owned</span></div>
+<div class="trainer-profile-stat"><strong id="trainerProfileShinyCount">0</strong><span>Shiny Records</span></div>
+<div class="trainer-profile-stat"><strong id="trainerProfileBackgroundCount">0</strong><span>Backgrounds</span></div>
+</div>
 </div>
 </section>
 <section id="dataUpdates">
@@ -795,6 +819,33 @@ const element=document.getElementById(id);
 if(element)element.scrollIntoView({behavior:"smooth",block:"start"});
 },80);
 }
+function getTrainerProfileName(){return String(localStorage.getItem("dexGoTrainerName")||"").trim();}
+function populateTrainerProfile(){
+const collection=Array.isArray(getCollection())?getCollection():[];
+const name=getTrainerProfileName()||"Dex Go Trainer";
+const nameInput=document.getElementById("trainerProfileNameInput");
+const nameEl=document.getElementById("trainerProfileName");
+const subtitle=document.getElementById("trainerProfileSubtitle");
+const avatar=document.getElementById("trainerProfileAvatar");
+if(nameInput)nameInput.value=getTrainerProfileName();
+if(nameEl)nameEl.textContent=name;
+if(subtitle)subtitle.textContent=getTrainerProfileName()?"Welcome back, "+name+"!":"Your collection progress at a glance.";
+if(avatar)avatar.textContent=getTrainerProfileName()?name.charAt(0).toUpperCase():"⚡";
+const species=new Set(collection.map(item=>Number(item.pokemonId||item.id)).filter(id=>Number.isFinite(id)&&id>0));
+const shinies=collection.filter(item=>item.shiny===true).length;
+const backgrounds=new Set(collection.map(item=>String(item.background||"").trim()).filter(Boolean));
+const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value);};
+setText("trainerProfilePokemonCount",collection.length);
+setText("trainerProfileSpeciesCount",species.size);
+setText("trainerProfileShinyCount",shinies);
+setText("trainerProfileBackgroundCount",backgrounds.size);
+}
+function saveTrainerProfile(){
+const input=document.getElementById("trainerProfileNameInput");
+const name=String(input?.value||"").trim().slice(0,24);
+if(name)localStorage.setItem("dexGoTrainerName",name);else localStorage.removeItem("dexGoTrainerName");
+populateTrainerProfile();
+}
 function openMenuSection(sectionId){
 const navButtons=document.querySelectorAll("nav button");
 if(sectionId==="pokedex"){showSection("pokedex");closeMenu();return;}
@@ -819,6 +870,12 @@ if(sectionId==="cpCalculator"){
 showSection("cpCalculator");
 closeMenu();
 populateCPPowerUpCalculator();
+return;
+}
+if(sectionId==="trainerProfile"){
+showSection("trainerProfile");
+closeMenu();
+populateTrainerProfile();
 return;
 }
 if(sectionId==="movesDatabase"){
