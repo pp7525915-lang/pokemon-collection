@@ -765,7 +765,7 @@ main{max-width:1200px;padding:20px}
 <section id="pokedex">
 <div class="panel">
 <h2>📖 Dex Go Pokédex</h2>
-<p class="section-subtitle">Track every Pokémon from #001–#1025 and see what you own or are still missing.</p>
+<p class="section-subtitle">Track every Pokémon in the Dex Go Pokédex and see what you own or are still missing.</p>
 <div class="pokedex-progress-card">
 <div class="pokedex-progress-top"><strong id="pokedexProgressText">0 / 1025 owned</strong><span id="pokedexProgressPercent">0%</span></div>
 <div class="progress"><div id="pokedexProgressBar" class="progress-bar"></div></div>
@@ -2258,11 +2258,12 @@ if(!box)return;
 const search=String(document.getElementById("pokedexSearch")?.value||"").trim().toLowerCase();
 const status=document.getElementById("pokedexStatusFilter")?.value||"all";
 const collection=getCollection();
-const ownedIds=new Set(collection.map(item=>Number(item.pokemonId)).filter(id=>id>=1&&id<=1025));
+const dexTotal=(Array.isArray(pokemonList)&&pokemonList.length)?pokemonList.length:1025;
+const ownedIds=new Set(collection.map(item=>Number(item.pokemonId)).filter(id=>Number.isFinite(id)&&id>=1&&id<=dexTotal));
 const ownedCounts=new Map();
 collection.forEach(item=>{
 const id=Number(item.pokemonId);
-if(id>=1&&id<=1025)ownedCounts.set(id,(ownedCounts.get(id)||0)+1);
+if(Number.isFinite(id)&&id>=1&&id<=dexTotal)ownedCounts.set(id,(ownedCounts.get(id)||0)+1);
 });
 const totalOwned=ownedIds.size;
 const totalRecords=collection.length;
@@ -2272,14 +2273,14 @@ const statusMissing=document.getElementById("collectionStatusMissing");
 const statusRecords=document.getElementById("collectionStatusRecords");
 const statusDuplicates=document.getElementById("collectionStatusDuplicates");
 if(statusOwned)statusOwned.textContent=totalOwned;
-if(statusMissing)statusMissing.textContent=1025-totalOwned;
+if(statusMissing)statusMissing.textContent=dexTotal-totalOwned;
 if(statusRecords)statusRecords.textContent=totalRecords;
 if(statusDuplicates)statusDuplicates.textContent=duplicateSpecies;
-const percent=Number(((totalOwned/1025)*100).toFixed(1));
+const percent=Number(((totalOwned/dexTotal)*100).toFixed(1));
 const progressText=document.getElementById("pokedexProgressText");
 const progressPercent=document.getElementById("pokedexProgressPercent");
 const progressBar=document.getElementById("pokedexProgressBar");
-if(progressText)progressText.textContent=totalOwned+" / 1025 owned";
+if(progressText)progressText.textContent=totalOwned+" / "+dexTotal+" owned";
 if(progressPercent)progressPercent.textContent=percent+"%";
 if(progressBar)progressBar.style.width=percent+"%";
 if(!Array.isArray(pokemonList)||pokemonList.length===0){
@@ -2312,12 +2313,12 @@ if((ownedCounts.get(Number(pokemon.id))||0)>1)card.classList.add("duplicate");
 card.innerHTML='<div class="pokedex-card-art"><img src="'+getPokemonArtwork(pokemon)+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"></div><div class="pokedex-card-number">#'+String(pokemon.id).padStart(3,"0")+'</div><div class="pokedex-card-name">'+formatPokemonName(pokemon.name)+'</div><div class="pokedex-card-status">'+(owned?"✅ Owned":"❌ Missing")+'</div><div class="pokedex-card-count">'+((ownedCounts.get(Number(pokemon.id))||0)>1?"📦 "+ownedCounts.get(Number(pokemon.id))+" records":"")+'</div>';
 card.onclick=()=>{
 if(owned){
-showSection("collection",document.querySelectorAll("nav button")[3]);
+showSection("collection",document.querySelector('.primary-nav-item[onclick*="showSection(\'collection\'"]'));
 }else{
 selectedPokemon=pokemon;
 document.getElementById("pokemonSelect").value=String(pokemon.id);
 document.getElementById("pokemonSearch").value=formatPokemonName(pokemon.name);
-showSection("add",document.querySelectorAll("nav button")[3]);
+showSection("add",document.querySelector('.primary-nav-item[onclick*="showSection(\'add\'"]'));
 renderSelectedPokemonPreview();
 }
 };
