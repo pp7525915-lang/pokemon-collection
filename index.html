@@ -1153,8 +1153,13 @@ const response=await fetch(goUrl,{method:"HEAD"});
 if(response.ok)return goUrl;
 }catch(error){}
 }
-const slug=(pokemonGoFormSlugFallbacks[pokemonId]||{})[form];
-if(slug){
+const explicitSlug=(pokemonGoFormSlugFallbacks[pokemonId]||{})[form];
+const normalizedForm=String(form||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+const baseName=String(pokemon.name||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-");
+const candidateSlugs=[];
+if(explicitSlug)candidateSlugs.push(explicitSlug);
+if(baseName&&normalizedForm)candidateSlugs.push(baseName+"-"+normalizedForm);
+for(const slug of [...new Set(candidateSlugs)]){
 try{
 const response=await fetch("https://pokeapi.co/api/v2/pokemon/"+encodeURIComponent(slug));
 if(response.ok){
