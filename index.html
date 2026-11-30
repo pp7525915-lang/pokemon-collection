@@ -35,7 +35,8 @@ body.dark .home-hero{box-shadow:0 8px 24px rgba(0,0,0,.35)}
 body.dark .message{background:#052e16;color:#bbf7d0}
 
 /* Account */
-.account-header{display:flex;align-items:center;justify-content:space-between;gap:16px}.account-header h2{margin:3px 0}.account-header p{margin:0;color:var(--muted);font-size:14px}.account-avatar{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--surface-soft);border:1px solid var(--border);font-size:25px}.account-benefits{display:grid;gap:10px;margin:16px 0}.account-benefits>div{padding:13px;border:1px solid var(--border);border-radius:13px;background:var(--surface-soft)}.account-benefits strong{display:block}.account-benefits span{display:block;color:var(--muted);font-size:13px;margin-top:3px}.account-form{max-width:520px}.account-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.account-actions .primary-btn,.account-actions .secondary-btn{margin-top:10px}.account-link-btn{border:0;background:transparent;color:var(--primary);font-weight:bold;padding:10px 0;display:block;margin:auto}.account-user-card{display:grid;gap:10px}.account-user-card strong{display:block;font-size:17px}.account-user-card span{display:block;color:var(--muted);font-size:12px;margin-top:4px;word-break:break-all}.account-user-card .secondary-btn{margin-top:4px}@media(max-width:500px){.account-actions{grid-template-columns:1fr}.account-header{align-items:flex-start}}
+.account-header{display:flex;align-items:center;justify-content:space-between;gap:16px}.account-header h2{margin:3px 0}.account-header p{margin:0;color:var(--muted);font-size:14px}.account-avatar{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--surface-soft);border:1px solid var(--border);font-size:25px}.account-benefits{display:grid;gap:10px;margin:16px 0}.account-benefits>div{padding:13px;border:1px solid var(--border);border-radius:13px;background:var(--surface-soft)}.account-benefits strong{display:block}.account-benefits span{display:block;color:var(--muted);font-size:13px;margin-top:3px}.account-form{max-width:520px}.account-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.account-actions .primary-btn,.account-actions .secondary-btn{margin-top:10px}.account-link-btn{border:0;background:transparent;color:var(--primary);font-weight:bold;padding:10px 0;display:block;margin:auto}.account-user-card{display:grid;gap:10px}.account-user-card strong{display:block;font-size:17px}.account-user-card span{display:block;color:var(--muted);font-size:12px;margin-top:4px;word-break:break-all} .account-user-card .secondary-btn{margin-top:4px}@media(max-width:500px){.account-actions{grid-template-columns:1fr}.account-header{align-items:flex-start}}
+.pokemon-photo-card{display:grid;gap:8px}.pokemon-photo-tools{display:flex;gap:8px;flex-wrap:wrap}.pokemon-photo-preview{min-height:96px;border:1px dashed var(--border);border-radius:14px;background:var(--surface-soft);display:grid;place-items:center;padding:8px}.pokemon-photo-preview img{max-width:180px;max-height:180px;width:auto;height:auto;object-fit:contain;border-radius:12px}.pokemon-photo-empty{font-size:12px;color:var(--muted);text-align:center}.pokemon-photo-help{font-size:11px;color:var(--muted)}
 
 
 /* News & notifications */
@@ -762,7 +763,7 @@ main{max-width:1200px;padding:20px}
 <div id="pokemonEventBranding" class="event-branding" aria-live="polite"></div>
 <div id="pokemonEventSuggestions" class="event-suggestions"></div><div id="pokemonEventCostumeGallery" class="event-costume-gallery" style="display:none"></div>
 </div>
-<div class="special-card"><label for="gender">⚥ Gender</label><select id="gender"><option value="Unknown">Unknown</option><option value="Male">♂ Male</option><option value="Female">♀ Female</option><option value="Genderless">⚪ Genderless</option></select></div><div class="special-card"><label for="collectionTags">🏷️ Collection Tags</label><input id="collectionTags" type="text" placeholder="Example: PvP, favorite, trade"><small class="costume-help">Add multiple tags separated by commas.</small></div><div class="special-card"><label for="background">🖼️ Special Background</label><div class="background-select-row"><select id="backgroundPreset"><option value="">No special background</option></select><button type="button" id="clearBackgroundBtn">Clear</button></div><input id="background" type="text" placeholder="Custom background name" style="margin-top:7px"><div id="backgroundPreview" class="background-preview"><div class="background-preview-empty">Select a Special Background to preview it.</div></div></div>
+<div class="special-card"><label for="gender">⚥ Gender</label><select id="gender"><option value="Unknown">Unknown</option><option value="Male">♂ Male</option><option value="Female">♀ Female</option><option value="Genderless">⚪ Genderless</option></select></div><div class="special-card"><label for="collectionTags">🏷️ Collection Tags</label><input id="collectionTags" type="text" placeholder="Example: PvP, favorite, trade"><small class="costume-help">Add multiple tags separated by commas.</small></div><div class="special-card pokemon-photo-card"><label for="pokemonPhoto">📸 Pokémon Photo / Cutout</label><input id="pokemonPhoto" type="file" accept="image/*" capture="environment" onchange="handlePokemonPhotoChange(event)"><div id="pokemonPhotoPreview" class="pokemon-photo-preview"><div class="pokemon-photo-empty">Optional: add your own Pokémon photo or cutout.</div></div><div class="pokemon-photo-tools"><button type="button" class="secondary-btn" onclick="clearPokemonPhoto()">Remove Photo</button></div><small class="pokemon-photo-help">Photos are resized before saving and stay inside your Dex Go collection backup/local storage.</small></div><div class="special-card"><label for="background">🖼️ Special Background</label><div class="background-select-row"><select id="backgroundPreset"><option value="">No special background</option></select><button type="button" id="clearBackgroundBtn">Clear</button></div><input id="background" type="text" placeholder="Custom background name" style="margin-top:7px"><div id="backgroundPreview" class="background-preview"><div class="background-preview-empty">Select a Special Background to preview it.</div></div></div>
 <div class="special-card"><label for="shiny">✨ Shiny</label><select id="shiny"><option value="false">No</option><option value="true">Yes</option></select></div>
 <div class="special-card"><label for="lucky">🍀 Lucky</label><select id="lucky"><option value="false">No</option><option value="true">Yes</option></select></div>
 </div>
@@ -1510,7 +1511,7 @@ return normal;
 async function updateRegionalArtworkImage(imageElement,pokemon,form,shiny){
 return updateFormArtworkImage(imageElement,pokemon,form,shiny);
 }
-let pokemonList=[],selectedPokemon=null,editingId=null;
+let pokemonList=[],selectedPokemon=null,editingId=null,pokemonPhotoData="";
 
 const dexGoTeamBuilderCache={};
 function getTeamBuilderOwnedIds(){
@@ -2103,6 +2104,68 @@ event.target.value="";
 reader.readAsText(file);
 }
 
+function setPokemonPhotoPreview(dataUrl){
+const box=document.getElementById("pokemonPhotoPreview");
+if(!box)return;
+box.replaceChildren();
+if(!dataUrl){
+const empty=document.createElement("div");
+empty.className="pokemon-photo-empty";
+empty.textContent="Optional: add your own Pokémon photo or cutout.";
+box.appendChild(empty);
+return;
+}
+const image=document.createElement("img");
+image.src=dataUrl;
+image.alt="Custom Pokémon photo preview";
+box.appendChild(image);
+}
+async function handlePokemonPhotoChange(event){
+const file=event.target.files&&event.target.files[0];
+if(!file)return;
+if(!file.type.startsWith("image/")){
+alert("Please choose an image file.");
+event.target.value="";
+return;
+}
+try{
+const dataUrl=await new Promise((resolve,reject)=>{
+const reader=new FileReader();
+reader.onload=()=>resolve(String(reader.result||""));
+reader.onerror=reject;
+reader.readAsDataURL(file);
+});
+const image=await new Promise((resolve,reject)=>{
+const img=new Image();
+img.onload=()=>resolve(img);
+img.onerror=reject;
+img.src=dataUrl;
+});
+const maxSize=800;
+const scale=Math.min(1,maxSize/Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height));
+const canvas=document.createElement("canvas");
+canvas.width=Math.max(1,Math.round((image.naturalWidth||image.width)*scale));
+canvas.height=Math.max(1,Math.round((image.naturalHeight||image.height)*scale));
+const ctx=canvas.getContext("2d");
+if(!ctx)throw new Error("Canvas unavailable");
+ctx.drawImage(image,0,0,canvas.width,canvas.height);
+pokemonPhotoData=canvas.toDataURL("image/jpeg",.82);
+setPokemonPhotoPreview(pokemonPhotoData);
+}catch(error){
+console.error("Dex Go photo processing error:",error);
+alert("Could not process that photo. Please try another image.");
+event.target.value="";
+pokemonPhotoData="";
+setPokemonPhotoPreview("");
+}
+}
+function clearPokemonPhoto(){
+pokemonPhotoData="";
+const input=document.getElementById("pokemonPhoto");
+if(input)input.value="";
+setPokemonPhotoPreview("");
+}
+
 function savePokemon(){
 if(!selectedPokemon){alert("Please select a Pokémon first.");return}
 const attack=limitIV(document.getElementById("attackIV").value);
@@ -2120,7 +2183,7 @@ form:document.getElementById("pokemonForm").value,
 variant:document.getElementById("pokemonVariant").value,
 shiny:document.getElementById("shiny").value==="true",
 lucky:document.getElementById("lucky").value==="true",
-attackIV:attack,defenseIV:defense,staminaIV:stamina,ivPercent:calculateIV(attack,defense,stamina)
+attackIV:attack,defenseIV:defense,staminaIV:stamina,ivPercent:calculateIV(attack,defense,stamina),photo:pokemonPhotoData||""
 };
 const collection=getCollection();
 const wasEditing=!!editingId;
@@ -2151,6 +2214,7 @@ document.getElementById("pokemonEventSuggestions").innerHTML="";document.getElem
 document.getElementById("pokemonForm").innerHTML="<option value=\"Normal\">Normal Form</option>";
 document.getElementById("pokemonVariant").innerHTML="<option value=\"Normal\">Normal Variant</option><option value=\"Shadow\">🌑 Shadow</option><option value=\"Purified\">✨ Purified</option><option value=\"Dynamax\">🔴 Dynamax</option><option value=\"Gigantamax\">🔴 Gigantamax</option><option value=\"Mega\">⭐ Mega</option><option value=\"Mega X\">⭐ Mega X</option><option value=\"Mega Y\">⭐ Mega Y</option><option value=\"Primal\">🌋 Primal</option>";
 document.getElementById("shiny").value="false";
+clearPokemonPhoto();
 document.getElementById("lucky").value="false";
 document.getElementById("pokemonDetails").style.display="none";
 ["attackIV","defenseIV","staminaIV"].forEach(id=>document.getElementById(id).value=0);document.getElementById("collectionTags").value="";
@@ -2180,6 +2244,9 @@ setFormOptions(pokemon.pokemonId,pokemon.form||"Normal");
 document.getElementById("shiny").value=pokemon.shiny?"true":"false";
 setVariantOptions(pokemon.pokemonId,pokemon.variant||"Normal").then(()=>populatePokemonGoMoves(pokemon.pokemonId,pokemon.fastMove||"",pokemon.chargedMove||"").then(()=>renderSelectedPokemonPreview()));
 document.getElementById("lucky").value=pokemon.lucky?"true":"false";
+pokemonPhotoData=pokemon.photo||"";
+const photoInput=document.getElementById("pokemonPhoto");if(photoInput)photoInput.value="";
+setPokemonPhotoPreview(pokemonPhotoData);
 document.getElementById("attackIV").value=limitIV(pokemon.attackIV);
 document.getElementById("defenseIV").value=limitIV(pokemon.defenseIV);
 document.getElementById("staminaIV").value=limitIV(pokemon.staminaIV);
@@ -2413,6 +2480,7 @@ collectionList.innerHTML='<div class="panel"><p>No Pokémon match your filters.<
 }
 filteredCollection.forEach(pokemon=>{
 const image=getPokemonArtwork(pokemon);
+const displayImage=pokemon.photo||image;
 const stars=getAppraisalStars(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
 const total=getIVTotal(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
 const ivPercent=Number.isFinite(Number(pokemon.ivPercent))?Number(pokemon.ivPercent).toFixed(1):calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
@@ -2430,10 +2498,10 @@ const details=[];
 if(pokemon.fastMove||pokemon.chargedMove)details.push("🥊 "+(pokemon.fastMove||"-")+" / "+(pokemon.chargedMove||"-"));
 if(pokemon.costume)details.push("👕 Costume: "+pokemon.costume);
 if(pokemon.event)details.push("🎉 Event: "+pokemon.event);
-if(pokemon.background)details.push("🖼️ Background: "+pokemon.background);if(pokemon.gender&&pokemon.gender!=="Unknown")details.push("⚥ Gender: "+pokemon.gender);if(Array.isArray(pokemon.tags)&&pokemon.tags.length)details.push("🏷️ Tags: "+pokemon.tags.join(", "));
+if(pokemon.background)details.push("🖼️ Background: "+pokemon.background);if(pokemon.photo)details.push("📸 Custom photo saved");if(pokemon.gender&&pokemon.gender!=="Unknown")details.push("⚥ Gender: "+pokemon.gender);if(Array.isArray(pokemon.tags)&&pokemon.tags.length)details.push("🏷️ Tags: "+pokemon.tags.join(", "));
 if(pokemon.caughtDate)details.push("📅 Caught: "+pokemon.caughtDate);
 if(pokemon.caughtPlace)details.push("📍 "+pokemon.caughtPlace);
-card.innerHTML='<div class="my-pokemon-top"><div class="my-pokemon-art-wrap'+(pokemon.background?" has-special-background":"")+'"'+backgroundStyle+'><img class="collection-artwork my-pokemon-art'+(pokemon.shiny?" shiny ":" ")+(pokemon.variant&&pokemon.variant!=="Normal"?pokemon.variant.toLowerCase().replace(/[^a-z0-9]+/g,"-"):"")+'" data-regional-artwork="true" src="'+image+'" alt="'+formatPokemonName(pokemon.name)+(pokemon.shiny?" shiny":"")+'" loading="lazy"><div class="my-pokemon-number">#'+String(pokemon.pokemonId).padStart(3,"0")+'</div></div><div><h3 class="my-pokemon-name">'+formatPokemonName(pokemon.name)+'</h3><div class="my-pokemon-type">'+(pokemon.type||"Type not set")+'</div><div class="my-pokemon-badges">'+badges.join("")+'</div></div></div><div class="my-pokemon-summary"><div class="my-pokemon-summary-item"><strong>⚡ '+(pokemon.cp||0)+'</strong><span>CP</span></div><div class="my-pokemon-summary-item"><strong>'+ivPercent+'%</strong><span>IV</span></div></div><div class="my-pokemon-expand-hint">Tap for full details</div><div class="my-pokemon-expanded-details"><div class="my-pokemon-stats"><div class="my-pokemon-stat"><strong>⚡ '+(pokemon.cp||0)+'</strong><span>CP</span></div><div class="my-pokemon-stat"><strong>❤️ '+(pokemon.hp||0)+'</strong><span>HP</span></div><div class="my-pokemon-stat"><strong>'+stars+'</strong><span>IV Stars</span></div></div><div class="my-pokemon-iv">IV '+calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)+'% · '+total+'/45</div>'+(details.length?'<div class="my-pokemon-details">'+details.map(item=>'<div>'+item+'</div>').join("")+'</div>':"")+'<div class="my-pokemon-actions"><button type="button" class="edit-btn" onclick="editPokemon('+pokemon.id+')">✏️ Edit</button><button type="button" class="delete-btn" onclick="deletePokemon('+pokemon.id+')">🗑️ Delete</button></div>';
+card.innerHTML='<div class="my-pokemon-top"><div class="my-pokemon-art-wrap'+(pokemon.background?" has-special-background":"")+'"'+backgroundStyle+'><img class="collection-artwork my-pokemon-art'+(pokemon.shiny?" shiny ":" ")+(pokemon.variant&&pokemon.variant!=="Normal"?pokemon.variant.toLowerCase().replace(/[^a-z0-9]+/g,"-"):"")+'" data-regional-artwork="true" src="'+displayImage+'" alt="'+formatPokemonName(pokemon.name)+(pokemon.shiny?" shiny":"")+'" loading="lazy"><div class="my-pokemon-number">#'+String(pokemon.pokemonId).padStart(3,"0")+'</div></div><div><h3 class="my-pokemon-name">'+formatPokemonName(pokemon.name)+'</h3><div class="my-pokemon-type">'+(pokemon.type||"Type not set")+'</div><div class="my-pokemon-badges">'+badges.join("")+'</div></div></div><div class="my-pokemon-summary"><div class="my-pokemon-summary-item"><strong>⚡ '+(pokemon.cp||0)+'</strong><span>CP</span></div><div class="my-pokemon-summary-item"><strong>'+ivPercent+'%</strong><span>IV</span></div></div><div class="my-pokemon-expand-hint">Tap for full details</div><div class="my-pokemon-expanded-details"><div class="my-pokemon-stats"><div class="my-pokemon-stat"><strong>⚡ '+(pokemon.cp||0)+'</strong><span>CP</span></div><div class="my-pokemon-stat"><strong>❤️ '+(pokemon.hp||0)+'</strong><span>HP</span></div><div class="my-pokemon-stat"><strong>'+stars+'</strong><span>IV Stars</span></div></div><div class="my-pokemon-iv">IV '+calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)+'% · '+total+'/45</div>'+(details.length?'<div class="my-pokemon-details">'+details.map(item=>'<div>'+item+'</div>').join("")+'</div>':"")+'<div class="my-pokemon-actions"><button type="button" class="edit-btn" onclick="editPokemon('+pokemon.id+')">✏️ Edit</button><button type="button" class="delete-btn" onclick="deletePokemon('+pokemon.id+')">🗑️ Delete</button></div>';
 card.addEventListener("click",event=>{if(event.target.closest("button"))return;card.classList.toggle("expanded");});
 collectionGrid.appendChild(card);
 const collectionArtwork=card.querySelector("[data-regional-artwork]");
@@ -2459,13 +2527,14 @@ featured.forEach(pokemon=>{
 const card=document.createElement("div");
 card.className="home-featured-card";
 const image=getPokemonArtwork(pokemon);
+const displayImage=pokemon.photo||image;
 const stars=getAppraisalStars(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
 const badges=[];
 if(pokemon.shiny)badges.push('<span class="home-featured-badge shiny">✨ Shiny</span>');
 if(pokemon.lucky)badges.push('<span class="home-featured-badge lucky">🍀 Lucky</span>');
 if(pokemon.variant&&pokemon.variant!=="Normal")badges.push('<span class="home-featured-badge">'+pokemon.variant+'</span>');
 else if(pokemon.form&&pokemon.form!=="Normal")badges.push('<span class="home-featured-badge">'+pokemon.form+'</span>');
-card.innerHTML='<img data-preferred-artwork="true" src="'+image+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-featured-number">#'+String(pokemon.pokemonId).padStart(3,"0")+'</div><h3>'+formatPokemonName(pokemon.name)+'</h3><div class="home-featured-meta"><span class="home-featured-badge">CP '+(pokemon.cp||0)+'</span><span class="home-featured-badge">'+stars+'</span>'+badges.join("")+'</div>';
+card.innerHTML='<img data-preferred-artwork="true" src="'+displayImage+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-featured-number">#'+String(pokemon.pokemonId).padStart(3,"0")+'</div><h3>'+formatPokemonName(pokemon.name)+'</h3><div class="home-featured-meta"><span class="home-featured-badge">CP '+(pokemon.cp||0)+'</span><span class="home-featured-badge">'+stars+'</span>'+badges.join("")+'</div>';
 getPreferredPokemonArtwork(pokemon).then(url=>{const artwork=card.querySelector("[data-preferred-artwork]");if(url&&artwork)artwork.src=url;});
 card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[3]);
 card.style.cursor="pointer";
@@ -2483,7 +2552,7 @@ return;
 const bestIV=[...collection].sort((a,b)=>Number(b.ivPercent||calculateIV(b.attackIV,b.defenseIV,b.staminaIV))-Number(a.ivPercent||calculateIV(a.attackIV,a.defenseIV,a.staminaIV)))[0];
 const highestCP=[...collection].sort((a,b)=>Number(b.cp||0)-Number(a.cp||0))[0];
 const latest=collection[collection.length-1];
-const special=[...collection].reverse().find(pokemon=>pokemon.shiny||pokemon.lucky||(pokemon.variant&&pokemon.variant!=="Normal")||(pokemon.form&&pokemon.form!=="Normal")||pokemon.costume||pokemon.event||pokemon.background);
+const special=[...collection].reverse().find(pokemon=>pokemon.shiny||pokemon.lucky||(pokemon.variant&&pokemon.variant!=="Normal")||(pokemon.form&&pokemon.form!=="Normal")||pokemon.costume||pokemon.event||pokemon.background||pokemon.photo);
 const insights=[["🏆","Best IV",bestIV],["⚡","Highest CP",highestCP],["🆕","Latest Catch",latest],["✨","Special Catch",special]];
 box.innerHTML="";
 insights.forEach(([icon,label,pokemon])=>{
@@ -2491,8 +2560,8 @@ const card=document.createElement("div");
 card.className="home-insight-card";
 if(!pokemon){card.innerHTML='<span class="home-insight-icon">'+icon+'</span><strong>'+label+'</strong><div class="home-insight-meta">None yet</div>';box.appendChild(card);return;}
 const stars=getAppraisalStars(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
-const specialBadge=pokemon.shiny?"✨ Shiny":pokemon.lucky?"🍀 Lucky":pokemon.variant&&pokemon.variant!=="Normal"?pokemon.variant:pokemon.form&&pokemon.form!=="Normal"?pokemon.form:pokemon.costume?"👕 Costume":pokemon.event?"🎉 Event":pokemon.background?"🖼️ Background":"";
-card.innerHTML='<span class="home-insight-icon">'+icon+'</span><img data-preferred-artwork="true" src="'+getPokemonArtwork(pokemon)+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-insight-label">'+label+'</div><div class="home-insight-name">#'+String(pokemon.pokemonId).padStart(3,"0")+' '+formatPokemonName(pokemon.name)+'</div><div class="home-insight-meta">CP '+(pokemon.cp||0)+' • IV '+calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)+'% '+(stars||"0★")+(specialBadge?" • "+specialBadge:"")+'</div>';
+const specialBadge=pokemon.shiny?"✨ Shiny":pokemon.lucky?"🍀 Lucky":pokemon.variant&&pokemon.variant!=="Normal"?pokemon.variant:pokemon.form&&pokemon.form!=="Normal"?pokemon.form:pokemon.costume?"👕 Costume":pokemon.event?"🎉 Event":pokemon.background?"🖼️ Background":pokemon.photo?"📸 Photo":"";
+card.innerHTML='<span class="home-insight-icon">'+icon+'</span><img data-preferred-artwork="true" src="'+(pokemon.photo||getPokemonArtwork(pokemon))+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-insight-label">'+label+'</div><div class="home-insight-name">#'+String(pokemon.pokemonId).padStart(3,"0")+' '+formatPokemonName(pokemon.name)+'</div><div class="home-insight-meta">CP '+(pokemon.cp||0)+' • IV '+calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)+'% '+(stars||"0★")+(specialBadge?" • "+specialBadge:"")+'</div>';
 getPreferredPokemonArtwork(pokemon).then(url=>{const artwork=card.querySelector("[data-preferred-artwork]");if(url&&artwork)artwork.src=url;});
 card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[3]);
 box.appendChild(card);
