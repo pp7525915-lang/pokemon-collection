@@ -433,7 +433,7 @@ main{max-width:1200px;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="theme-controls"><select id="themeSelect" class="theme-select" aria-label="Theme" onchange="setThemePreference(this.value)"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><select id="accentSelect" class="accent-select" aria-label="Accent color" onchange="setAccentPreference(this.value)"><option value="blue">Blue</option><option value="purple">Purple</option><option value="green">Green</option><option value="red">Red</option><option value="gold">Gold</option></select><button id="themeToggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button></div><h1>⚡ Dex Go</h1><p>Pokémon GO Collection Tracker</p></header>
+<header><div id="themeControlsSection" class="theme-controls"><select id="themeSelect" class="theme-select" aria-label="Theme" onchange="setThemePreference(this.value)"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><select id="accentSelect" class="accent-select" aria-label="Accent color" onchange="setAccentPreference(this.value)"><option value="blue">Blue</option><option value="purple">Purple</option><option value="green">Green</option><option value="red">Red</option><option value="gold">Gold</option></select><button id="themeToggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button></div><h1>⚡ Dex Go</h1><p>Pokémon GO Collection Tracker</p></header>
 <nav class="primary-nav" aria-label="Primary navigation">
 <button class="primary-nav-item drawer-nav-button active" type="button" onclick="showSection('home',this)">🏠 Home</button>
 <button class="primary-nav-item drawer-nav-button" type="button" onclick="showSection('add',this)">➕ Add Pokémon</button>
@@ -448,13 +448,14 @@ main{max-width:1200px;padding:20px}
 <div class="menu-grid">
 <button class="menu-item" type="button" onclick="openMenuSection('generationProgress')">🗺️ Regions<small>Generation completion</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('backgroundGallery')">🖼️ Backgrounds<small>Special background collection</small></button>
+<button class="menu-item" type="button" onclick="openMenuSection('tags')">🏷️ Tags<small>Filter your collection by tags</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('stats')">📊 Stats<small>Collection statistics</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('ranking')">🏆 Ranking<small>Collection rankings</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('account')">👤 Account<small>Login &amp; cloud sync</small></button>
-<button class="menu-item" type="button" onclick="openMenuSection('home');scrollToElement('backupMessage')">💾 Backup &amp; Restore<small>Save or restore your collection</small></button>
-<button class="menu-item" type="button" onclick="openMenuSection('add');scrollToElement('pokemonForm')">🎨 Artwork &amp; Variants<small>Forms, shiny &amp; variants</small></button>
-<button class="menu-item" type="button" onclick="openMenuSection('add');scrollToElement('screenshotScanner')">🔍 Screenshot Scanner<small>Scan a Pokémon GO screenshot</small></button>
-<button class="menu-item" type="button" onclick="toggleTheme();closeMenu()">⚙️ Settings<small>Theme &amp; appearance</small></button>
+<button class="menu-item" type="button" onclick="openMenuSection('backup')">💾 Backup &amp; Restore<small>Save or restore your collection</small></button>
+<button class="menu-item" type="button" onclick="openMenuSection('artwork')">🎨 Artwork &amp; Variants<small>Forms, shiny &amp; variants</small></button>
+<button class="menu-item" type="button" onclick="openMenuSection('scanner')">🔍 Screenshot Scanner<small>Scan a Pokémon GO screenshot</small></button>
+<button class="menu-item" type="button" onclick="openMenuSection('settings')">⚙️ Settings<small>Theme &amp; appearance</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('dataUpdates')">🔄 Data Updates<small>Refresh Pokémon content</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('movesDatabase')">⚡ Moves Database<small>Browse Pokémon GO moves</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('teamBuilder')">🥊 GBL Team Builder<small>Build a 3-Pokémon battle team</small></button>
@@ -650,7 +651,7 @@ main{max-width:1200px;padding:20px}
 <div id="homeActivityLog" class="home-activity-list"></div>
 </div>
 
-<div class="panel home-backup"><div class="home-section-title"><h2>💾 Backup & Restore</h2><p>Keep your collection safe</p></div><p>Save your Dex Go collection as a JSON backup or restore it later.</p><button class="primary-btn" type="button" onclick="exportCollection()">📤 Export Collection</button><input id="importCollectionFile" type="file" accept=".json,application/json" style="display:none" onchange="importCollection(event)"><button class="secondary-btn" type="button" onclick="document.getElementById('importCollectionFile').click()">📥 Import Collection</button><div id="backupMessage" class="message"></div></div>
+<div id="homeBackupSection" class="panel home-backup"><div class="home-section-title"><h2>💾 Backup & Restore</h2><p>Keep your collection safe</p></div><p>Save your Dex Go collection as a JSON backup or restore it later.</p><button class="primary-btn" type="button" onclick="exportCollection()">📤 Export Collection</button><input id="importCollectionFile" type="file" accept=".json,application/json" style="display:none" onchange="importCollection(event)"><button class="secondary-btn" type="button" onclick="document.getElementById('importCollectionFile').click()">📥 Import Collection</button><div id="backupMessage" class="message"></div></div>
 </section>
 <section id="add">
 <div class="panel">
@@ -885,52 +886,32 @@ if(name)localStorage.setItem("dexGoTrainerName",name);else localStorage.removeIt
 populateTrainerProfile();
 }
 function openMenuSection(sectionId){
-const navButtons=document.querySelectorAll(".drawer-nav-button");
-if(sectionId==="pokedex"){showSection("pokedex");closeMenu();return;}
-if(sectionId==="dataUpdates"){
-showSection("dataUpdates");
-closeMenu();
-return;
-}
-if(sectionId==="teamBuilder"){
-showSection("teamBuilder");
-closeMenu();
-populateTeamBuilderSelectors();
-return;
-}
-if(sectionId==="raidCalculator"){
-showSection("raidCalculator");
-closeMenu();
-populateRaidCalculator();
-return;
-}
-if(sectionId==="cpCalculator"){
-showSection("cpCalculator");
-closeMenu();
-populateCPPowerUpCalculator();
-return;
-}
-if(sectionId==="trainerProfile"){
-showSection("trainerProfile");
-closeMenu();
-populateTrainerProfile();
-return;
-}
-if(sectionId==="movesDatabase"){
-showSection("movesDatabase");
-closeMenu();
-loadMovesDatabase();
-return;
-}
-if(sectionId==="comparison"){
-showSection("comparison");
-closeMenu();
-populateComparisonSelectors();
-return;
-}
-const targetIndex={home:0,add:1,collection:2,pokedex:3,generationProgress:4,backgroundGallery:5,stats:6,ranking:7}[sectionId];
-if(targetIndex===undefined)return;
-showSection(sectionId,navButtons[targetIndex]);
+const sectionActions={
+home:()=>showSection("home"),
+add:()=>showSection("add"),
+collection:()=>showSection("collection"),
+pokedex:()=>showSection("pokedex"),
+generationProgress:()=>showSection("generationProgress"),
+backgroundGallery:()=>showSection("backgroundGallery"),
+stats:()=>showSection("stats"),
+ranking:()=>showSection("ranking"),
+account:()=>showSection("account"),
+dataUpdates:()=>{showSection("dataUpdates");if(typeof refreshPokemonData==="function")refreshPokemonData();},
+teamBuilder:()=>{showSection("teamBuilder");if(typeof populateTeamBuilderSelectors==="function")populateTeamBuilderSelectors();},
+raidCalculator:()=>{showSection("raidCalculator");if(typeof populateRaidCalculator==="function")populateRaidCalculator();},
+cpCalculator:()=>{showSection("cpCalculator");if(typeof populateCPPowerUpCalculator==="function")populateCPPowerUpCalculator();},
+trainerProfile:()=>{showSection("trainerProfile");if(typeof populateTrainerProfile==="function")populateTrainerProfile();},
+movesDatabase:()=>{showSection("movesDatabase");if(typeof loadMovesDatabase==="function")loadMovesDatabase();},
+comparison:()=>{showSection("comparison");if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();},
+tags:()=>{showSection("collection");scrollToElement("tagsFilter");},
+backup:()=>{showSection("home");scrollToElement("homeBackupSection");},
+artwork:()=>{showSection("add");scrollToElement("pokemonIdentitySection");},
+scanner:()=>{showSection("add");scrollToElement("screenshotScanner");},
+settings:()=>{showSection("home");scrollToElement("themeControlsSection")}
+};
+const action=sectionActions[sectionId];
+if(!action)return;
+action();
 closeMenu();
 }
 
