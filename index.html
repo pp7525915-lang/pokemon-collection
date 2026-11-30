@@ -735,7 +735,7 @@ main{max-width:1200px;padding:20px}
 <div id="pokemonEventBranding" class="event-branding" aria-live="polite"></div>
 <div id="pokemonEventSuggestions" class="event-suggestions"></div><div id="pokemonEventCostumeGallery" class="event-costume-gallery" style="display:none"></div>
 </div>
-<div class="special-card"><label for="collectionTags">🏷️ Collection Tags</label><input id="collectionTags" type="text" placeholder="Example: PvP, favorite, trade"><small class="costume-help">Add multiple tags separated by commas.</small></div><div class="special-card"><label for="background">🖼️ Special Background</label><div class="background-select-row"><select id="backgroundPreset"><option value="">No special background</option></select><button type="button" id="clearBackgroundBtn">Clear</button></div><input id="background" type="text" placeholder="Custom background name" style="margin-top:7px"><div id="backgroundPreview" class="background-preview"><div class="background-preview-empty">Select a Special Background to preview it.</div></div></div>
+<div class="special-card"><label for="gender">⚥ Gender</label><select id="gender"><option value="Unknown">Unknown</option><option value="Male">♂ Male</option><option value="Female">♀ Female</option><option value="Genderless">⚪ Genderless</option></select></div><div class="special-card"><label for="collectionTags">🏷️ Collection Tags</label><input id="collectionTags" type="text" placeholder="Example: PvP, favorite, trade"><small class="costume-help">Add multiple tags separated by commas.</small></div><div class="special-card"><label for="background">🖼️ Special Background</label><div class="background-select-row"><select id="backgroundPreset"><option value="">No special background</option></select><button type="button" id="clearBackgroundBtn">Clear</button></div><input id="background" type="text" placeholder="Custom background name" style="margin-top:7px"><div id="backgroundPreview" class="background-preview"><div class="background-preview-empty">Select a Special Background to preview it.</div></div></div>
 <div class="special-card"><label for="shiny">✨ Shiny</label><select id="shiny"><option value="false">No</option><option value="true">Yes</option></select></div>
 <div class="special-card"><label for="lucky">🍀 Lucky</label><select id="lucky"><option value="false">No</option><option value="true">Yes</option></select></div>
 </div>
@@ -808,7 +808,7 @@ main{max-width:1200px;padding:20px}
 <div><label for="costumeFilter">Costume Filter</label><input id="costumeFilter" type="text" placeholder="Example: Party Hat"></div>
 <div><label for="eventFilter">Event Filter</label><input id="eventFilter" type="text" placeholder="Example: Community Day"></div>
 </div>
-<div class="filter-row"><div><label for="backgroundFilter">Background Filter</label><input id="backgroundFilter" type="text" placeholder="Example: New York City"></div><div><label for="tagsFilter">🏷️ Tag</label><input id="tagsFilter" type="text" placeholder="Example: PvP"></div><div><label for="shinyFilter">Shiny</label><select id="shinyFilter"><option value="all">All</option><option value="yes">✨ Shiny</option><option value="no">Not Shiny</option></select></div><div><label for="luckyFilter">Lucky</label><select id="luckyFilter"><option value="all">All</option><option value="yes">🍀 Lucky</option><option value="no">Not Lucky</option></select></div></div>
+<div class="filter-row"><div><label for="backgroundFilter">Background Filter</label><input id="backgroundFilter" type="text" placeholder="Example: New York City"></div><div><label for="genderFilter">⚥ Gender</label><select id="genderFilter"><option value="all">All</option><option value="Male">♂ Male</option><option value="Female">♀ Female</option><option value="Genderless">⚪ Genderless</option><option value="Unknown">Unknown</option></select></div><div><label for="tagsFilter">🏷️ Tag</label><input id="tagsFilter" type="text" placeholder="Example: PvP"></div><div><label for="shinyFilter">Shiny</label><select id="shinyFilter"><option value="all">All</option><option value="yes">✨ Shiny</option><option value="no">Not Shiny</option></select></div><div><label for="luckyFilter">Lucky</label><select id="luckyFilter"><option value="all">All</option><option value="yes">🍀 Lucky</option><option value="no">Not Lucky</option></select></div></div>
 <div class="filter-row"><div><label for="typeFilter">Type</label><select id="typeFilter"><option value="all">All Types</option><option>Normal</option><option>Fire</option><option>Water</option><option>Electric</option><option>Grass</option><option>Ice</option><option>Fighting</option><option>Poison</option><option>Ground</option><option>Flying</option><option>Psychic</option><option>Bug</option><option>Rock</option><option>Ghost</option><option>Dragon</option><option>Dark</option><option>Steel</option><option>Fairy</option></select></div></div>
 <div class="filter-row"><div><label for="formFilter">Form</label><select id="formFilter"><option value="all">All Forms</option><option value="Normal">Normal</option><option value="Alolan">Alolan</option><option value="Galarian">Galarian</option><option value="Hisuian">Hisuian</option><option value="Paldean">Paldean</option><option value="Other">Other</option></select></div><div><label for="variantFilter">Variant</label><select id="variantFilter"><option value="all">All Variants</option><option value="Normal">Normal</option><option value="Shadow">🌑 Shadow</option><option value="Purified">✨ Purified</option><option value="Dynamax">🔴 Dynamax</option><option value="Gigantamax">🔴 Gigantamax</option><option value="Mega">⭐ Mega</option><option value="Mega X">⭐ Mega X</option><option value="Mega Y">⭐ Mega Y</option><option value="Primal">🌋 Primal</option></select></div></div>
 <button class="clear-filters-btn" onclick="clearCollectionFilters()">Clear Filters</button>
@@ -1977,7 +1977,7 @@ const pokemon={
 id:editingId||Date.now(),pokemonId:selectedPokemon.id,name:selectedPokemon.name,
 cp:document.getElementById("cp").value,hp:document.getElementById("hp").value,
 fastMove:document.getElementById("fastMove").value.trim(),chargedMove:document.getElementById("chargedMove").value.trim(),
-costume:document.getElementById("costume").value.trim(),event:document.getElementById("event").value.trim(),background:document.getElementById("background").value.trim(),tags:document.getElementById("collectionTags").value.split(",").map(tag=>tag.trim()).filter(Boolean).filter((tag,index,array)=>array.findIndex(value=>value.toLowerCase()===tag.toLowerCase())===index),
+costume:document.getElementById("costume").value.trim(),event:document.getElementById("event").value.trim(),background:document.getElementById("background").value.trim(),gender:document.getElementById("gender").value,tags:document.getElementById("collectionTags").value.split(",").map(tag=>tag.trim()).filter(Boolean).filter((tag,index,array)=>array.findIndex(value=>value.toLowerCase()===tag.toLowerCase())===index),
 caughtDate:document.getElementById("caughtDate").value,
 caughtPlace:document.getElementById("caughtPlace").value.trim(),
 type:document.getElementById("pokemonType").value.trim(),
@@ -2010,7 +2010,7 @@ setSpecialBackground("");
 document.getElementById("pokemonSelect").value="";
 document.getElementById("selectedPokemonPreview").innerHTML="";
 document.getElementById("cp").value="";document.getElementById("hp").value="";
-["costume","event","background","caughtPlace","pokemonType"].forEach(id=>document.getElementById(id).value="");document.getElementById("fastMove").value="";document.getElementById("chargedMove").value="";document.getElementById("movesMessage").style.display="none";applyPokemonTypeBackground("");
+["costume","event","background","caughtPlace","pokemonType"].forEach(id=>document.getElementById(id).value="");document.getElementById("gender").value="Unknown";document.getElementById("fastMove").value="";document.getElementById("chargedMove").value="";document.getElementById("movesMessage").style.display="none";applyPokemonTypeBackground("");
 document.getElementById("caughtDate").value="";
 document.getElementById("pokemonEventSuggestions").innerHTML="";document.getElementById("pokemonGoSelectedEvents").innerHTML="";renderPokemonGoEventBranding();renderPokemonGoCostumePicker(0,"");
 document.getElementById("pokemonForm").innerHTML="<option value=\"Normal\">Normal Form</option>";
@@ -2034,7 +2034,7 @@ document.getElementById("pokemonSearch").value=formatPokemonName(pokemonData.nam
 document.getElementById("pokemonSelect").value=String(pokemonData.id);
 document.getElementById("cp").value=pokemon.cp||"";
 document.getElementById("hp").value=pokemon.hp||"";
-["fastMove","chargedMove","costume","event","background","caughtPlace"].forEach(id=>document.getElementById(id).value=pokemon[id]||"");document.getElementById("collectionTags").value=Array.isArray(pokemon.tags)?pokemon.tags.join(", "):(pokemon.tags||"");
+["fastMove","chargedMove","costume","event","background","caughtPlace"].forEach(id=>document.getElementById(id).value=pokemon[id]||"");document.getElementById("gender").value=pokemon.gender||"Unknown";document.getElementById("collectionTags").value=Array.isArray(pokemon.tags)?pokemon.tags.join(", "):(pokemon.tags||"");
 populateSpecialBackgrounds();setSpecialBackground(pokemon.background||"");
 document.getElementById("caughtDate").value=pokemon.caughtDate||"";
 document.getElementById("pokemonType").value=pokemon.type||"";
@@ -2084,7 +2084,7 @@ const match=token.match(/^([a-z]+):(.+)$/i);
 if(!match){filters.terms.push(token.replace(/^"|"$/g,"").toLowerCase());return;}
 const key=match[1].toLowerCase();
 const value=match[2].replace(/^"|"$/g,"").toLowerCase();
-if(["name","id","type","gen","generation","iv","shiny","lucky","variant","form","event","background","move","cp","tag"].includes(key)){
+if(["name","id","type","gen","generation","iv","shiny","lucky","variant","form","event","background","move","cp","gender","tag"].includes(key)){
 (filters[key]||(filters[key]=[])).push(value);
 }else{
 filters.terms.push(token.toLowerCase());
@@ -2093,7 +2093,7 @@ filters.terms.push(token.toLowerCase());
 return filters;
 }
 function matchesAdvancedCollectionSearch(pokemon,filters){
-const searchableText=[pokemon.name,pokemon.pokemonId,pokemon.fastMove,pokemon.chargedMove,pokemon.costume,pokemon.event,pokemon.background,pokemon.type,pokemon.form,pokemon.variant,...(Array.isArray(pokemon.tags)?pokemon.tags:[])].join(" ").toLowerCase();
+const searchableText=[pokemon.name,pokemon.pokemonId,pokemon.fastMove,pokemon.chargedMove,pokemon.costume,pokemon.event,pokemon.background,pokemon.type,pokemon.form,pokemon.variant,pokemon.gender,...(Array.isArray(pokemon.tags)?pokemon.tags:[])].join(" ").toLowerCase();
 if(filters.terms.some(term=>!searchableText.includes(term)))return false;
 const checks=[
 ["name",value=>String(pokemon.name||"").toLowerCase().includes(value)],
@@ -2107,7 +2107,7 @@ const checks=[
 ["variant",value=>(pokemon.variant||"Normal").toLowerCase().includes(value)],
 ["form",value=>(pokemon.form||"Normal").toLowerCase().includes(value)],
 ["event",value=>(pokemon.event||"").toLowerCase().includes(value)],
-["background",value=>(pokemon.background||"").toLowerCase().includes(value)],["tag",value=>(Array.isArray(pokemon.tags)?pokemon.tags:[]).some(tag=>String(tag).toLowerCase().includes(value))],
+["background",value=>(pokemon.background||"").toLowerCase().includes(value)],["gender",value=>(pokemon.gender||"Unknown").toLowerCase().includes(value)],["tag",value=>(Array.isArray(pokemon.tags)?pokemon.tags:[]).some(tag=>String(tag).toLowerCase().includes(value))],
 ["move",value=>(String(pokemon.fastMove||"")+" "+String(pokemon.chargedMove||"")).toLowerCase().includes(value)]
 ];
 for(const [key,check] of checks){
@@ -2141,7 +2141,7 @@ iv:document.getElementById("ivFilter").value,
 generation:document.getElementById("generationFilter").value,
 costume:document.getElementById("costumeFilter").value.toLowerCase().trim(),
 event:document.getElementById("eventFilter").value.toLowerCase().trim(),
-background:document.getElementById("backgroundFilter").value.toLowerCase().trim(),tags:document.getElementById("tagsFilter").value.toLowerCase().trim(),
+background:document.getElementById("backgroundFilter").value.toLowerCase().trim(),gender:document.getElementById("genderFilter").value,tags:document.getElementById("tagsFilter").value.toLowerCase().trim(),
 shiny:document.getElementById("shinyFilter").value,
 lucky:document.getElementById("luckyFilter").value,
 type:document.getElementById("typeFilter").value,
@@ -2158,7 +2158,7 @@ document.getElementById("ivFilter").value="all";
 document.getElementById("generationFilter").value="all";
 document.getElementById("costumeFilter").value="";
 document.getElementById("eventFilter").value="";
-document.getElementById("backgroundFilter").value="";document.getElementById("tagsFilter").value="";
+document.getElementById("backgroundFilter").value="";document.getElementById("genderFilter").value="all";document.getElementById("tagsFilter").value="";
 document.getElementById("shinyFilter").value="all";
 document.getElementById("luckyFilter").value="all";
 document.getElementById("typeFilter").value="all";
@@ -2262,7 +2262,7 @@ if(filters.iv!=="all"&&Number(filters.iv)!==stars)return false;
 if(filters.generation!=="all"&&Number(filters.generation)!==generation.number)return false;
 if(filters.costume&&!(pokemon.costume||"").toLowerCase().includes(filters.costume))return false;
 if(filters.event&&!(pokemon.event||"").toLowerCase().includes(filters.event))return false;
-if(filters.background&&!(pokemon.background||"").toLowerCase().includes(filters.background))return false;if(filters.tags&&!(Array.isArray(pokemon.tags)?pokemon.tags:[]).some(tag=>String(tag).toLowerCase().includes(filters.tags)))return false;
+if(filters.background&&!(pokemon.background||"").toLowerCase().includes(filters.background))return false;if(filters.gender&&filters.gender!=="all"&&((pokemon.gender||"Unknown")!==filters.gender))return false;if(filters.tags&&!(Array.isArray(pokemon.tags)?pokemon.tags:[]).some(tag=>String(tag).toLowerCase().includes(filters.tags)))return false;
 if(filters.shiny!=="all"&&((pokemon.shiny===true)!==(filters.shiny==="yes")))return false;
 if(filters.lucky!=="all"&&((pokemon.lucky===true)!==(filters.lucky==="yes")))return false;
 if(filters.type&&filters.type!=="all"&&!(pokemon.type||"").split(", ").map(value=>value.toLowerCase()).includes(filters.type.toLowerCase()))return false;
@@ -2294,7 +2294,7 @@ const details=[];
 if(pokemon.fastMove||pokemon.chargedMove)details.push("🥊 "+(pokemon.fastMove||"-")+" / "+(pokemon.chargedMove||"-"));
 if(pokemon.costume)details.push("👕 Costume: "+pokemon.costume);
 if(pokemon.event)details.push("🎉 Event: "+pokemon.event);
-if(pokemon.background)details.push("🖼️ Background: "+pokemon.background);if(Array.isArray(pokemon.tags)&&pokemon.tags.length)details.push("🏷️ Tags: "+pokemon.tags.join(", "));
+if(pokemon.background)details.push("🖼️ Background: "+pokemon.background);if(pokemon.gender&&pokemon.gender!=="Unknown")details.push("⚥ Gender: "+pokemon.gender);if(Array.isArray(pokemon.tags)&&pokemon.tags.length)details.push("🏷️ Tags: "+pokemon.tags.join(", "));
 if(pokemon.caughtDate)details.push("📅 Caught: "+pokemon.caughtDate);
 if(pokemon.caughtPlace)details.push("📍 "+pokemon.caughtPlace);
 card.innerHTML='<div class="my-pokemon-top"><div class="my-pokemon-art-wrap'+(pokemon.background?" has-special-background":"")+'"'+backgroundStyle+'><img class="collection-artwork my-pokemon-art'+(pokemon.shiny?" shiny ":" ")+(pokemon.variant&&pokemon.variant!=="Normal"?pokemon.variant.toLowerCase().replace(/[^a-z0-9]+/g,"-"):"")+'" data-regional-artwork="true" src="'+image+'" alt="'+formatPokemonName(pokemon.name)+(pokemon.shiny?" shiny":"")+'" loading="lazy"><div class="my-pokemon-number">#'+String(pokemon.pokemonId).padStart(3,"0")+'</div></div><div><h3 class="my-pokemon-name">'+formatPokemonName(pokemon.name)+'</h3><div class="my-pokemon-type">'+(pokemon.type||"Type not set")+'</div><div class="my-pokemon-badges">'+badges.join("")+'</div></div></div><div class="my-pokemon-summary"><div class="my-pokemon-summary-item"><strong>⚡ '+(pokemon.cp||0)+'</strong><span>CP</span></div><div class="my-pokemon-summary-item"><strong>'+ivPercent+'%</strong><span>IV</span></div></div><div class="my-pokemon-expand-hint">Tap for full details</div><div class="my-pokemon-expanded-details"><div class="my-pokemon-stats"><div class="my-pokemon-stat"><strong>⚡ '+(pokemon.cp||0)+'</strong><span>CP</span></div><div class="my-pokemon-stat"><strong>❤️ '+(pokemon.hp||0)+'</strong><span>HP</span></div><div class="my-pokemon-stat"><strong>'+stars+'</strong><span>IV Stars</span></div></div><div class="my-pokemon-iv">IV '+calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)+'% · '+total+'/45</div>'+(details.length?'<div class="my-pokemon-details">'+details.map(item=>'<div>'+item+'</div>').join("")+'</div>':"")+'<div class="my-pokemon-actions"><button type="button" class="edit-btn" onclick="editPokemon('+pokemon.id+')">✏️ Edit</button><button type="button" class="delete-btn" onclick="deletePokemon('+pokemon.id+')">🗑️ Delete</button></div>';
