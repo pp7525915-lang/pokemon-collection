@@ -832,6 +832,15 @@ panel.classList.toggle("open",open);
 button.classList.toggle("active",open);
 button.setAttribute("aria-expanded",String(open));
 panel.setAttribute("aria-hidden",String(!open));
+if(open){
+const rect=button.getBoundingClientRect();
+const panelWidth=Math.min(520,window.innerWidth-24);
+const left=Math.max(12,Math.min((rect.left+rect.right-panelWidth)/2,window.innerWidth-panelWidth-12));
+panel.style.width=panelWidth+"px";
+panel.style.left=left+"px";
+panel.style.top=Math.min(rect.bottom+10,window.innerHeight-24)+"px";
+panel.style.maxHeight=Math.max(220,window.innerHeight-rect.bottom-34)+"px";
+}
 }
 function closeMenu(){
 const panel=document.getElementById("menuPanel");
