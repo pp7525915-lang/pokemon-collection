@@ -989,10 +989,11 @@ const GO_ARTWORK_BASE="https://raw.githubusercontent.com/PokeMiners/pogo_assets/
 const GO_ADDRESSABLE_ASSET_BASE="https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/Addressable%20Assets/";
 function getPokemonArtwork(pokemon){
 const id=pokemon&&(pokemon.pokemonId||pokemon.id);
-const paddedId=String(id).padStart(3,"0");
-const goBase=GO_ARTWORK_BASE+"pokemon_icon_"+paddedId+"_00";
-if(pokemon&&pokemon.shiny)return goBase+"_shiny.png";
-return goBase+".png";
+const normalizedId=String(id||"").trim();
+if(!normalizedId)return "";
+const artworkBase=IMAGE_BASE;
+if(pokemon&&pokemon.shiny)return artworkBase+"shiny/"+encodeURIComponent(normalizedId)+".png";
+return artworkBase+encodeURIComponent(normalizedId)+".png";
 }
 
 const regionalArtworkCache={};
