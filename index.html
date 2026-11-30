@@ -44,6 +44,9 @@ body.dark .message{background:#052e16;color:#bbf7d0}
 /* Trainer Profile */
 .trainer-profile-header{display:flex;align-items:center;gap:14px}.trainer-profile-avatar{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--surface-soft);border:1px solid var(--border);font-size:30px}.trainer-profile-header h2{margin:0}.trainer-profile-header p{margin:4px 0 0;color:var(--muted);font-size:13px}.trainer-profile-form{margin-top:16px}.trainer-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.trainer-profile-stat{padding:13px;border:1px solid var(--border);border-radius:14px;background:var(--surface-soft);text-align:center}.trainer-profile-stat strong{display:block;font-size:21px}.trainer-profile-stat span{display:block;color:var(--muted);font-size:11px;margin-top:3px}@media(max-width:500px){.trainer-profile-grid{grid-template-columns:1fr 1fr}}
 
+/* Left navigation drawer */
+.menu-drawer-header{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 14px;font-size:18px}.menu-drawer-close{border:0;background:var(--surface-soft);color:var(--text);width:36px;height:36px;border-radius:10px;font-size:16px}.menu-drawer-section{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:12px 4px 7px}.menu-panel{display:none;position:fixed;left:0;top:0;width:min(320px,calc(100vw - 56px));height:100vh;max-height:100vh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--border);border-bottom:0;box-shadow:12px 0 30px rgba(0,0,0,.18);padding:18px 12px 28px;z-index:1000}.menu-panel.open{display:block}.menu-grid{display:block;max-width:none;margin:0}.menu-item{display:block;width:100%;margin:0 0 6px;padding:11px 12px;border-radius:12px;text-align:left;font-size:14px}.menu-item small{font-size:11px}.drawer-nav-button.active{border-color:var(--primary);background:var(--surface-soft)}.menu-toggle{margin:0}.menu-panel::after{content:"";position:fixed;left:min(320px,calc(100vw - 56px));top:0;width:100vw;height:100vh;background:rgba(0,0,0,.28);z-index:-1;pointer-events:none}@media(min-width:900px){.menu-panel{width:320px}}@media(max-width:599px){nav{justify-content:flex-start}.menu-panel{width:min(300px,calc(100vw - 48px))}.menu-panel::after{left:min(300px,calc(100vw - 48px))}}
+
 /* Menu */
 .menu-toggle{border:0;background:#e5e7eb;padding:11px 16px;border-radius:10px;font-weight:bold;white-space:nowrap}
 .menu-toggle.active{background:#111827;color:white}
@@ -406,18 +409,21 @@ html{scroll-behavior:auto}
 </head>
 <body>
 <header><div class="theme-controls"><select id="themeSelect" class="theme-select" aria-label="Theme" onchange="setThemePreference(this.value)"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><select id="accentSelect" class="accent-select" aria-label="Accent color" onchange="setAccentPreference(this.value)"><option value="blue">Blue</option><option value="purple">Purple</option><option value="green">Green</option><option value="red">Red</option><option value="gold">Gold</option></select><button id="themeToggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button></div><h1>⚡ Dex Go</h1><p>Pokémon GO Collection Tracker</p></header>
-<nav><button class="active" onclick="showSection('home',this)">Home</button>
-<button onclick="showSection('add',this)">Add Pokémon</button>
-<button onclick="showSection('collection',this)">My Pokémon</button><button onclick="showSection('pokedex',this)">📖 Pokédex</button>
-<button onclick="showSection('generationProgress',this)">🗺️ Regions</button>
-<button onclick="showSection('backgroundGallery',this)">🖼️ Backgrounds</button>
-<button onclick="showSection('stats',this)">Stats</button>
-<button onclick="showSection('ranking',this)">🏆 Ranking</button>
-<button id="accountNavButton" onclick="showSection('account',this)">👤 Account</button>
-<button id="menuToggle" class="menu-toggle" type="button" onclick="toggleMenu()" aria-expanded="false">☰ Menu</button>
-</nav>
+<nav><button id="menuToggle" class="menu-toggle" type="button" onclick="toggleMenu()" aria-expanded="false" aria-controls="menuPanel">☰ Menu</button></nav>
 <div id="menuPanel" class="menu-panel" aria-hidden="true">
+<div class="menu-drawer-header"><strong>⚡ Dex Go</strong><button class="menu-drawer-close" type="button" onclick="closeMenu()" aria-label="Close navigation menu">✕</button></div>
+<div class="menu-drawer-section">Navigation</div>
 <div class="menu-grid">
+<button class="menu-item drawer-nav-button active" type="button" onclick="showSection('home',this);closeMenu()">🏠 Home<small>Dex Go overview</small></button>
+<button class="menu-item drawer-nav-button" type="button" onclick="showSection('add',this);closeMenu()">➕ Add Pokémon<small>Add to your collection</small></button>
+<button class="menu-item drawer-nav-button" type="button" onclick="showSection('collection',this);closeMenu()">📦 My Pokémon<small>View your collection</small></button>
+<button class="menu-item drawer-nav-button" type="button" onclick="showSection('pokedex',this);closeMenu()">📖 Pokédex<small>Owned &amp; Missing tracker</small></button>
+<button class="menu-item drawer-nav-button" type="button" onclick="showSection('generationProgress',this);closeMenu()">🗺️ Regions<small>Generation completion</small></button>
+<button class="menu-item drawer-nav-button" type="button" onclick="showSection('backgroundGallery',this);closeMenu()">🖼️ Backgrounds<small>Special background collection</small></button>
+<button class="menu-item drawer-nav-button" type="button" onclick="showSection('stats',this);closeMenu()">📊 Stats<small>Collection statistics</small></button>
+<button class="menu-item drawer-nav-button" type="button" onclick="showSection('ranking',this);closeMenu()">🏆 Ranking<small>Collection rankings</small></button>
+<button class="menu-item drawer-nav-button" type="button" onclick="showSection('account',this);closeMenu()">👤 Account<small>Login &amp; cloud sync</small></button>
+<div class="menu-drawer-section">Tools</div>
 <button class="menu-item" type="button" onclick="openMenuSection('pokedex')">📖 Pokédex<small>Owned &amp; Missing tracker</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('generationProgress')">🗺️ Regions<small>Generation completion</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('backgroundGallery')">🖼️ Backgrounds<small>Special background collection</small></button>
@@ -847,7 +853,7 @@ if(name)localStorage.setItem("dexGoTrainerName",name);else localStorage.removeIt
 populateTrainerProfile();
 }
 function openMenuSection(sectionId){
-const navButtons=document.querySelectorAll("nav button");
+const navButtons=document.querySelectorAll(".drawer-nav-button");
 if(sectionId==="pokedex"){showSection("pokedex");closeMenu();return;}
 if(sectionId==="dataUpdates"){
 showSection("dataUpdates");
@@ -1743,9 +1749,10 @@ result.innerHTML='<div class="comparison-grid">'+
 }
 function showSection(sectionId,button){
 document.querySelectorAll("section").forEach(section=>section.classList.remove("active"));
-document.getElementById(sectionId).classList.add("active");
-document.querySelectorAll("nav button").forEach(btn=>btn.classList.remove("active"));
-if(button)button.classList.add("active");
+const section=document.getElementById(sectionId);
+if(section)section.classList.add("active");
+document.querySelectorAll(".drawer-nav-button").forEach(btn=>btn.classList.remove("active"));
+if(button&&button.classList.contains("drawer-nav-button"))button.classList.add("active");
 }
 
 function limitIV(value){
