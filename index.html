@@ -1988,7 +1988,7 @@ const match=token.match(/^([a-z]+):(.+)$/i);
 if(!match){filters.terms.push(token.replace(/^"|"$/g,"").toLowerCase());return;}
 const key=match[1].toLowerCase();
 const value=match[2].replace(/^"|"$/g,"").toLowerCase();
-if(["name","id","type","gen","generation","iv","shiny","lucky","variant","form","event","background","move","cp"].includes(key)){
+if(["name","id","type","gen","generation","iv","shiny","lucky","variant","form","event","background","move","cp","tag"].includes(key)){
 (filters[key]||(filters[key]=[])).push(value);
 }else{
 filters.terms.push(token.toLowerCase());
@@ -1997,7 +1997,7 @@ filters.terms.push(token.toLowerCase());
 return filters;
 }
 function matchesAdvancedCollectionSearch(pokemon,filters){
-const searchableText=[pokemon.name,pokemon.pokemonId,pokemon.fastMove,pokemon.chargedMove,pokemon.costume,pokemon.event,pokemon.background,pokemon.type,pokemon.form,pokemon.variant].join(" ").toLowerCase();
+const searchableText=[pokemon.name,pokemon.pokemonId,pokemon.fastMove,pokemon.chargedMove,pokemon.costume,pokemon.event,pokemon.background,pokemon.type,pokemon.form,pokemon.variant,...(Array.isArray(pokemon.tags)?pokemon.tags:[])].join(" ").toLowerCase();
 if(filters.terms.some(term=>!searchableText.includes(term)))return false;
 const checks=[
 ["name",value=>String(pokemon.name||"").toLowerCase().includes(value)],
@@ -2011,7 +2011,7 @@ const checks=[
 ["variant",value=>(pokemon.variant||"Normal").toLowerCase().includes(value)],
 ["form",value=>(pokemon.form||"Normal").toLowerCase().includes(value)],
 ["event",value=>(pokemon.event||"").toLowerCase().includes(value)],
-["background",value=>(pokemon.background||"").toLowerCase().includes(value)],
+["background",value=>(pokemon.background||"").toLowerCase().includes(value)],["tag",value=>(Array.isArray(pokemon.tags)?pokemon.tags:[]).some(tag=>String(tag).toLowerCase().includes(value))],
 ["move",value=>(String(pokemon.fastMove||"")+" "+String(pokemon.chargedMove||"")).toLowerCase().includes(value)]
 ];
 for(const [key,check] of checks){
