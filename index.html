@@ -396,7 +396,9 @@ html{scroll-behavior:auto}
 .comparison-empty{text-align:center;padding:22px;opacity:.7}
 @media(max-width:700px){.comparison-tools{grid-template-columns:1fr}.comparison-vs{text-align:center;padding:0}.comparison-grid{grid-template-columns:1fr}.comparison-row{grid-template-columns:1fr 1fr 1fr;font-size:13px}}
 .moves-database-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.moves-database-tools label{font-size:11px;margin:0 0 4px;color:var(--muted)}.moves-database-tools input,.moves-database-tools select{font-size:14px}.moves-database-result{display:grid;gap:10px;margin-top:12px}.moves-database-card{border:1px solid var(--border);border-radius:16px;background:var(--surface-soft);padding:12px}.moves-database-card h3{margin:0 0 5px;font-size:16px}.moves-database-meta{font-size:11px;color:var(--muted);margin-bottom:8px}.moves-database-group{display:grid;gap:5px;margin-top:8px}.moves-database-group-title{font-size:11px;font-weight:bold;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.moves-database-chip{display:inline-block;padding:6px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:12px;margin:2px}.moves-database-empty{padding:16px;border:1px dashed var(--border);border-radius:14px;color:var(--muted);text-align:center}@media(max-width:599px){.moves-database-tools{grid-template-columns:1fr}}.team-builder-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.team-builder-select label{display:block;font-size:11px;font-weight:bold;color:var(--muted);margin:0 0 4px}.team-builder-select select{width:100%;box-sizing:border-box}.team-builder-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.team-builder-card{border:1px solid var(--border);background:var(--surface-soft);border-radius:14px;padding:12px}.team-builder-card h3{margin:0 0 7px;font-size:14px}.team-builder-pokemon{display:flex;align-items:center;gap:10px}.team-builder-pokemon img{width:58px;height:58px;object-fit:contain}.team-builder-types{font-size:12px;color:var(--muted);margin-top:2px}.team-builder-chip{display:inline-block;padding:5px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:11px;font-weight:bold;margin:3px}.team-builder-threat{font-weight:bold;color:#b91c1c}.team-builder-safe{font-weight:bold;color:#047857}.team-builder-empty{padding:16px;border:1px dashed var(--border);border-radius:14px;color:var(--muted);text-align:center}@media(max-width:700px){
-</style>
+
+/* CP / Power-Up Calculator */
+.cp-calculator-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.cp-calculator-tools label{font-size:11px;margin:0 0 4px;color:var(--muted)}.cp-calculator-tools input,.cp-calculator-tools select{font-size:14px}.cp-calculator-note{margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);font-size:12px}.cp-calculator-result{margin-top:14px}.cp-calculator-card{padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-soft)}.cp-calculator-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cp-calculator-stat{padding:10px;border-radius:11px;background:var(--surface);border:1px solid var(--border);text-align:center}.cp-calculator-stat strong{display:block;font-size:18px}.cp-calculator-stat span{display:block;color:var(--muted);font-size:11px;margin-top:2px}.cp-calculator-chip{display:inline-block;padding:5px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:12px;font-weight:bold;margin:4px 4px 0 0}@media(max-width:700px){.cp-calculator-tools{grid-template-columns:1fr}.cp-calculator-grid{grid-template-columns:1fr 1fr}}</style>
 </head>
 <body>
 <header><div class="theme-controls"><select id="themeSelect" class="theme-select" aria-label="Theme" onchange="setThemePreference(this.value)"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><select id="accentSelect" class="accent-select" aria-label="Accent color" onchange="setAccentPreference(this.value)"><option value="blue">Blue</option><option value="purple">Purple</option><option value="green">Green</option><option value="red">Red</option><option value="gold">Gold</option></select><button id="themeToggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button></div><h1>⚡ Dex Go</h1><p>Pokémon GO Collection Tracker</p></header>
@@ -424,6 +426,7 @@ html{scroll-behavior:auto}
 <button class="menu-item" type="button" onclick="openMenuSection('movesDatabase')">⚡ Moves Database<small>Browse Pokémon GO moves</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('teamBuilder')">🥊 GBL Team Builder<small>Build a 3-Pokémon battle team</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('raidCalculator')">💥 Raid/Damage Calculator<small>Estimate battle damage</small></button>
+<button class="menu-item" type="button" onclick="openMenuSection('cpCalculator')">⚡ CP / Power-Up Calculator<small>Estimate CP and upgrade costs</small></button>
 <button class="menu-item coming-soon" type="button" disabled>🛠️ More Tools<small>Coming as Dex Go grows</small></button>
 <button class="menu-item coming-soon" type="button" disabled>ℹ️ About Dex Go<small>Coming soon</small></button>
 </div>
@@ -501,6 +504,24 @@ html{scroll-behavior:auto}
 <button class="primary-btn" type="button" onclick="calculateRaidDamage()">Calculate Damage</button>
 <div id="raidCalculatorStatus" class="message" style="display:none"></div>
 <div id="raidCalculatorResult" class="raid-calculator-result"></div>
+</div>
+</section>
+<section id="cpCalculator" class="panel-section">
+<div class="panel">
+<div class="section-heading"><div><span class="home-kicker">Power-Up Calculator</span><h2>⚡ CP / Power-Up Calculator</h2><p>Estimate your Pokémon's CP after powering up and the Stardust and Candy needed.</p></div></div>
+<div class="cp-calculator-tools">
+<div><label for="cpCalculatorPokemon">My Pokémon</label><select id="cpCalculatorPokemon"></select></div>
+<div><label for="cpCalculatorCurrentCP">Current CP</label><input id="cpCalculatorCurrentCP" type="number" min="10" max="10000" placeholder="Enter current CP"></div>
+<div><label for="cpCalculatorCurrentLevel">Current Level</label><select id="cpCalculatorCurrentLevel"></select></div>
+<div><label for="cpCalculatorTargetLevel">Target Level</label><select id="cpCalculatorTargetLevel"></select></div>
+<div><label for="cpCalculatorAttackIV">Attack IV</label><input id="cpCalculatorAttackIV" type="number" min="0" max="15" value="0"></div>
+<div><label for="cpCalculatorDefenseIV">Defense IV</label><input id="cpCalculatorDefenseIV" type="number" min="0" max="15" value="0"></div>
+<div><label for="cpCalculatorStaminaIV">Stamina IV</label><input id="cpCalculatorStaminaIV" type="number" min="0" max="15" value="0"></div>
+</div>
+<div class="cp-calculator-note">This is an estimate based on the selected current CP and level. Actual in-game costs can vary by the exact starting level and power-up step.</div>
+<button class="primary-btn" type="button" onclick="calculateCPPowerUp()">Calculate Power-Up</button>
+<div id="cpCalculatorStatus" class="message" style="display:none"></div>
+<div id="cpCalculatorResult" class="cp-calculator-result"></div>
 </div>
 </section>
 
@@ -792,6 +813,12 @@ if(sectionId==="raidCalculator"){
 showSection("raidCalculator");
 closeMenu();
 populateRaidCalculator();
+return;
+}
+if(sectionId==="cpCalculator"){
+showSection("cpCalculator");
+closeMenu();
+populateCPPowerUpCalculator();
 return;
 }
 if(sectionId==="movesDatabase"){
@@ -1444,6 +1471,26 @@ const effectivenessLabel=effectiveness===2?"Super effective":effectiveness===0.5
 status.style.display="none";
 result.innerHTML='<div class="raid-calculator-card"><h3>⚡ Estimated Damage</h3><div class="raid-calculator-grid"><div class="raid-calculator-stat"><strong>'+minDamage+'–'+maxDamage+'</strong><span>Damage range</span></div><div class="raid-calculator-stat"><strong>'+multiplier+'×</strong><span>Total modifier</span></div><div class="raid-calculator-stat"><strong>'+attacker.attack+'</strong><span>Base Attack</span></div><div class="raid-calculator-stat"><strong>'+defender.defense+'</strong><span>Base Defense</span></div></div><p><strong>'+attacker.name+'</strong> using a <strong>'+moveType+'</strong> move against <strong>'+defender.name+'</strong>.</p><span class="raid-calculator-chip">'+effectivenessLabel+'</span><span class="raid-calculator-chip">STAB '+stab+'×</span><span class="raid-calculator-chip">Weather '+weather+'×</span><div class="raid-calculator-warning">For planning only: actual Pokémon GO damage also depends on move-specific mechanics, raid boss stats, friendship, bonuses, timing and other battle rules.</div></div>';
 }catch(error){status.style.display="block";status.textContent="Could not load calculator data. Try again.";result.innerHTML='<div class="raid-calculator-card">Pokémon data could not be loaded right now.</div>';console.error("Dex Go raid calculator error:",error);}
+}
+
+const cpCalculatorLevelMultipliers={1:0.094,1.5:0.135137,2:0.166397,2.5:0.19265,3:0.215732,3.5:0.236573,4:0.25572,4.5:0.27353,5:0.29025,5.5:0.306057,6:0.321087,6.5:0.335445,7:0.349212,7.5:0.362458,8:0.375235,8.5:0.387593,9:0.399567,9.5:0.411193,10:0.4225,10.5:0.432926,11:0.443107,11.5:0.453059,12:0.462798,12.5:0.472336,13:0.481685,13.5:0.490855,14:0.499858,14.5:0.508701,15:0.517393,15.5:0.525942,16:0.534354,16.5:0.542635,17:0.550792,17.5:0.558831,18:0.566754,18.5:0.57457,19:0.582278,19.5:0.589886,20:0.5974,20.5:0.604819,21:0.612157,21.5:0.619404,22:0.626567,22.5:0.633649,23:0.640653,23.5:0.647584,24:0.654446,24.5:0.661242,25:0.667977,25.5:0.674645,26:0.681249,26.5:0.687787,27:0.694255,27.5:0.700654,28:0.706987,28.5:0.71326,29:0.71947,29.5:0.725617,30:0.7317,30.5:0.737736,31:0.743754,31.5:0.749761,32:0.755761,32.5:0.761757,33:0.767753,33.5:0.77375,34:0.779746,34.5:0.785745,35:0.791746,35.5:0.797751,36:0.803755,36.5:0.809761,37:0.815765,37.5:0.821769,38:0.82777,38.5:0.833767,39:0.83976,39.5:0.845752,40:0.851744,40.5:0.857736,41:0.863731,41.5:0.869726,42:0.875721,42.5:0.881718,43:0.887715,43.5:0.893713,44:0.899711,44.5:0.905709,45:0.911708,45.5:0.917707,46:0.923706,46.5:0.929706,47:0.935707,47.5:0.941708,48:0.947709,48.5:0.95371,49:0.959713,49.5:0.965715,50:0.971718};
+function getCPPowerUpCost(level){const band=Math.floor((Number(level)-1)/2.5);const stardust=[200,400,600,800,1000,1300,1600,1900,2200,2500,3000,3500,4000,4500,5000,6000,7000,8000,9000,10000][Math.max(0,Math.min(19,band))];const candy=[1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4][Math.max(0,Math.min(19,band))];return {stardust,candy};}
+function getCPPowerUpLevelOptions(){return Object.keys(cpCalculatorLevelMultipliers).map(level=>'<option value="'+level+'">'+level+'</option>').join("");}
+function getCPPowerUpOwnedIds(){return [...new Set(getCollection().map(item=>Number(item.pokemonId)).filter(id=>Number.isFinite(id)&&id>0))].sort((a,b)=>a-b);}
+function populateCPPowerUpCalculator(){
+const pokemonSelect=document.getElementById("cpCalculatorPokemon");const currentLevel=document.getElementById("cpCalculatorCurrentLevel");const targetLevel=document.getElementById("cpCalculatorTargetLevel");
+if(!pokemonSelect||!currentLevel||!targetLevel)return;
+const names=new Map((Array.isArray(pokemonList)?pokemonList:[]).map(p=>[Number(p.id),formatPokemonName(p.name)]));const ownedIds=getCPPowerUpOwnedIds();
+pokemonSelect.innerHTML=ownedIds.length?ownedIds.map(id=>'<option value="'+id+'">#'+String(id).padStart(3,"0")+' — '+(names.get(id)||("Pokémon #"+id))+'</option>').join(""):'<option value="">No Pokémon in My Pokémon</option>';
+pokemonSelect.disabled=!ownedIds.length;currentLevel.innerHTML=getCPPowerUpLevelOptions();targetLevel.innerHTML=getCPPowerUpLevelOptions();currentLevel.value="30";targetLevel.value="40";
+if(ownedIds.length){const item=getCollection().find(entry=>Number(entry.pokemonId)===ownedIds[0]);if(item){document.getElementById("cpCalculatorCurrentCP").value=item.cp||"";document.getElementById("cpCalculatorAttackIV").value=item.attackIV??0;document.getElementById("cpCalculatorDefenseIV").value=item.defenseIV??0;document.getElementById("cpCalculatorStaminaIV").value=item.staminaIV??0;}}
+}
+function calculateCPPowerUp(){
+const pokemonId=Number(document.getElementById("cpCalculatorPokemon")?.value||0);const currentCP=Number(document.getElementById("cpCalculatorCurrentCP")?.value||0);const currentLevel=Number(document.getElementById("cpCalculatorCurrentLevel")?.value||0);const targetLevel=Number(document.getElementById("cpCalculatorTargetLevel")?.value||0);const result=document.getElementById("cpCalculatorResult");const status=document.getElementById("cpCalculatorStatus");
+if(!result||!status)return;if(!pokemonId){result.innerHTML='<div class="cp-calculator-card">Add a Pokémon to <strong>My Pokémon</strong> first.</div>';return;}if(!currentCP||currentCP<10){result.innerHTML='<div class="cp-calculator-card">Enter the Pokémon\'s current CP first.</div>';return;}if(targetLevel<=currentLevel){result.innerHTML='<div class="cp-calculator-card">Target level must be higher than current level.</div>';return;}
+let totalStardust=0,totalCandy=0;for(let level=currentLevel;level<targetLevel;level+=0.5){const cost=getCPPowerUpCost(level);totalStardust+=cost.stardust;totalCandy+=cost.candy;}
+const currentMultiplier=cpCalculatorLevelMultipliers[currentLevel]||0.851744;const targetMultiplier=cpCalculatorLevelMultipliers[targetLevel]||0.971718;const estimatedCP=Math.max(currentCP,Math.floor(currentCP*Math.pow(targetMultiplier/currentMultiplier,2)));const name=(Array.isArray(pokemonList)?pokemonList.find(p=>Number(p.id)===pokemonId):null);const displayName=name?formatPokemonName(name.name):"Pokémon #"+String(pokemonId).padStart(3,"0");
+result.innerHTML='<div class="cp-calculator-card"><h3>⚡ Estimated Power-Up</h3><div class="cp-calculator-grid"><div class="cp-calculator-stat"><strong>'+currentCP+' → '+estimatedCP+'</strong><span>Estimated CP</span></div><div class="cp-calculator-stat"><strong>'+totalStardust.toLocaleString()+'</strong><span>Stardust</span></div><div class="cp-calculator-stat"><strong>'+totalCandy+'</strong><span>Candy</span></div></div><p><strong>'+displayName+'</strong> · Level '+currentLevel+' → '+targetLevel+'</p><span class="cp-calculator-chip">Attack IV '+Math.max(0,Math.min(15,Number(document.getElementById("cpCalculatorAttackIV")?.value||0)))+'</span><span class="cp-calculator-chip">Defense IV '+Math.max(0,Math.min(15,Number(document.getElementById("cpCalculatorDefenseIV")?.value||0)))+'</span><span class="cp-calculator-chip">Stamina IV '+Math.max(0,Math.min(15,Number(document.getElementById("cpCalculatorStaminaIV")?.value||0)))+'</span><div class="cp-calculator-note">Estimate only. The CP projection uses the selected current CP and level scaling; exact in-game results can differ with the Pokémon\'s underlying stats and power-up rules.</div></div>';status.style.display="none";
 }
 
 let movesDatabaseData=null;
