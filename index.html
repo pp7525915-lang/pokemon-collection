@@ -36,6 +36,10 @@ body.dark .message{background:#052e16;color:#bbf7d0}
 
 /* Account */
 .account-header{display:flex;align-items:center;justify-content:space-between;gap:16px}.account-header h2{margin:3px 0}.account-header p{margin:0;color:var(--muted);font-size:14px}.account-avatar{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--surface-soft);border:1px solid var(--border);font-size:25px}.account-benefits{display:grid;gap:10px;margin:16px 0}.account-benefits>div{padding:13px;border:1px solid var(--border);border-radius:13px;background:var(--surface-soft)}.account-benefits strong{display:block}.account-benefits span{display:block;color:var(--muted);font-size:13px;margin-top:3px}.account-form{max-width:520px}.account-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.account-actions .primary-btn,.account-actions .secondary-btn{margin-top:10px}.account-link-btn{border:0;background:transparent;color:var(--primary);font-weight:bold;padding:10px 0;display:block;margin:auto}.account-user-card{display:grid;gap:10px}.account-user-card strong{display:block;font-size:17px}.account-user-card span{display:block;color:var(--muted);font-size:12px;margin-top:4px;word-break:break-all}.account-user-card .secondary-btn{margin-top:4px}@media(max-width:500px){.account-actions{grid-template-columns:1fr}.account-header{align-items:flex-start}}
+
+/* Raid / Damage Calculator */
+.raid-calculator-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.raid-calculator-tools>div{min-width:0}.raid-calculator-note{margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);font-size:12px}.raid-calculator-result{margin-top:14px}.raid-calculator-card{padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-soft)}.raid-calculator-card h3{margin:0 0 10px}.raid-calculator-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.raid-calculator-stat{padding:10px;border-radius:11px;background:var(--surface);border:1px solid var(--border);text-align:center}.raid-calculator-stat strong{display:block;font-size:18px}.raid-calculator-stat span{display:block;color:var(--muted);font-size:11px;margin-top:2px}.raid-calculator-chip{display:inline-block;padding:5px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:12px;font-weight:bold;margin:3px}.raid-calculator-warning{margin-top:10px;color:var(--muted);font-size:12px}@media(max-width:599px){.raid-calculator-tools{grid-template-columns:1fr}.raid-calculator-grid{grid-template-columns:1fr 1fr}}
+
 /* Menu */
 .menu-toggle{border:0;background:#e5e7eb;padding:11px 16px;border-radius:10px;font-weight:bold;white-space:nowrap}
 .menu-toggle.active{background:#111827;color:white}
@@ -419,6 +423,7 @@ html{scroll-behavior:auto}
 <button class="menu-item" type="button" onclick="openMenuSection('comparison')">⚖️ Compare Pokémon<small>Compare two Pokémon</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('movesDatabase')">⚡ Moves Database<small>Browse Pokémon GO moves</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('teamBuilder')">🥊 GBL Team Builder<small>Build a 3-Pokémon battle team</small></button>
+<button class="menu-item" type="button" onclick="openMenuSection('raidCalculator')">💥 Raid/Damage Calculator<small>Estimate battle damage</small></button>
 <button class="menu-item coming-soon" type="button" disabled>🛠️ More Tools<small>Coming as Dex Go grows</small></button>
 <button class="menu-item coming-soon" type="button" disabled>ℹ️ About Dex Go<small>Coming soon</small></button>
 </div>
@@ -481,6 +486,24 @@ html{scroll-behavior:auto}
 <div id="teamBuilderResult"></div>
 </div>
 </section>
+<section id="raidCalculator" class="panel-section">
+<div class="panel">
+<div class="section-heading"><div><span class="home-kicker">Battle Calculator</span><h2>💥 Raid/Damage Calculator</h2><p>Estimate damage using your Pokémon, a defender, move type, power and battle conditions.</p></div></div>
+<div class="raid-calculator-tools">
+<div><label for="raidCalculatorAttacker">My Pokémon</label><select id="raidCalculatorAttacker"></select></div>
+<div><label for="raidCalculatorDefender">Defender</label><select id="raidCalculatorDefender"></select></div>
+<div><label for="raidCalculatorMoveType">Move Type</label><select id="raidCalculatorMoveType"></select></div>
+<div><label for="raidCalculatorMovePower">Move Power</label><input id="raidCalculatorMovePower" type="number" min="1" max="300" value="100"></div>
+<div><label for="raidCalculatorLevel">Attacker Level</label><select id="raidCalculatorLevel"><option value="20">20</option><option value="30">30</option><option value="40" selected>40</option><option value="50">50</option></select></div>
+<div><label for="raidCalculatorWeather">Weather</label><select id="raidCalculatorWeather"><option value="1">Neutral</option><option value="1.2">Weather Boosted</option><option value="0.833333">Weather Weakened</option></select></div>
+</div>
+<div class="raid-calculator-note">This is a quick estimate based on PokéAPI base stats and the Dex Go type chart. It is not an exact Pokémon GO raid battle simulator.</div>
+<button class="primary-btn" type="button" onclick="calculateRaidDamage()">Calculate Damage</button>
+<div id="raidCalculatorStatus" class="message" style="display:none"></div>
+<div id="raidCalculatorResult" class="raid-calculator-result"></div>
+</div>
+</section>
+
 <section id="movesDatabase" class="panel-section">
 <div class="panel">
 <div class="section-heading"><div><span class="home-kicker">Pokémon GO Battle Data</span><h2>⚡ Moves Database</h2><p>Browse the current Pokémon GO Fast and Charged Move pools by Pokémon and form.</p></div></div>
@@ -763,6 +786,12 @@ if(sectionId==="teamBuilder"){
 showSection("teamBuilder");
 closeMenu();
 populateTeamBuilderSelectors();
+return;
+}
+if(sectionId==="raidCalculator"){
+showSection("raidCalculator");
+closeMenu();
+populateRaidCalculator();
 return;
 }
 if(sectionId==="movesDatabase"){
@@ -1357,6 +1386,66 @@ el.value=ownedIds.includes(Number(previous))?previous:String(ownedIds[Math.min(i
 });
 renderTeamBuilder();
 }
+
+let raidCalculatorPokemonCache={};
+function getRaidCalculatorOwnedIds(){
+return [...new Set((Array.isArray(myPokemon)?myPokemon:[]).map(item=>Number(item.pokemonId||item.id)).filter(Boolean))].sort((a,b)=>a-b);
+}
+function populateRaidCalculator(){
+const attacker=document.getElementById("raidCalculatorAttacker");
+const defender=document.getElementById("raidCalculatorDefender");
+const moveType=document.getElementById("raidCalculatorMoveType");
+if(!attacker||!defender||!moveType)return;
+const names=new Map((Array.isArray(pokemonList)?pokemonList:[]).map(p=>[Number(p.id),formatPokemonName(p.name)]));
+const owned=getRaidCalculatorOwnedIds();
+attacker.innerHTML=owned.length?owned.map(id=>'<option value="'+id+'">#'+String(id).padStart(3,"0")+' — '+(names.get(id)||("Pokémon #"+id))+'</option>').join(""):'<option value="">No Pokémon in My Pokémon</option>';
+attacker.disabled=!owned.length;
+defender.innerHTML=(Array.isArray(pokemonList)?pokemonList:[]).map(p=>'<option value="'+Number(p.id)+'">#'+String(p.id).padStart(3,"0")+' — '+formatPokemonName(p.name)+'</option>').join("");
+moveType.innerHTML=Object.keys(typeChart).map(type=>'<option value="'+type+'">'+type+'</option>').join("");
+if(!moveType.value)moveType.value="Normal";
+if(!defender.value)defender.value="1";
+}
+async function fetchRaidCalculatorPokemon(id){
+const key=String(id);
+if(raidCalculatorPokemonCache[key])return raidCalculatorPokemonCache[key];
+const response=await fetch("https://pokeapi.co/api/v2/pokemon/"+encodeURIComponent(key));
+if(!response.ok)throw new Error("PokéAPI calculator request failed");
+const data=await response.json();
+const result={id:data.id,name:formatPokemonName(data.name),types:(data.types||[]).sort((a,b)=>a.slot-b.slot).map(x=>formatPokemonName(x.type.name)),attack:Number((data.stats||[]).find(x=>x.stat&&x.stat.name==="attack")?.base_stat||0),defense:Number((data.stats||[]).find(x=>x.stat&&x.stat.name==="defense")?.base_stat||0)};
+raidCalculatorPokemonCache[key]=result;
+return result;
+}
+async function calculateRaidDamage(){
+const attackerId=Number(document.getElementById("raidCalculatorAttacker")?.value||0);
+const defenderId=Number(document.getElementById("raidCalculatorDefender")?.value||0);
+const moveType=String(document.getElementById("raidCalculatorMoveType")?.value||"Normal");
+const power=Math.max(1,Math.min(300,Number(document.getElementById("raidCalculatorMovePower")?.value||100)));
+const level=Number(document.getElementById("raidCalculatorLevel")?.value||40);
+const weather=Number(document.getElementById("raidCalculatorWeather")?.value||1);
+const result=document.getElementById("raidCalculatorResult");
+const status=document.getElementById("raidCalculatorStatus");
+if(!result||!status)return;
+if(!attackerId){result.innerHTML='<div class="raid-calculator-card">Add a Pokémon to <strong>My Pokémon</strong> first.</div>';return;}
+status.style.display="block";status.textContent="Calculating…";result.innerHTML="";
+try{
+const [attacker,defender]=await Promise.all([fetchRaidCalculatorPokemon(attackerId),fetchRaidCalculatorPokemon(defenderId)]);
+const defenderTypes=defender.types.map(type=>typeChart[type]||{weaknesses:[],resistances:[]});
+let effectiveness=1;
+if(defenderTypes.some(chart=>chart.weaknesses.includes(moveType)))effectiveness*=2;
+if(defenderTypes.some(chart=>chart.resistances.includes(moveType)))effectiveness*=0.5;
+const stab=attacker.types.includes(moveType)?1.2:1;
+const levelFactor=(2*level/5)+2;
+const raw=((levelFactor*power*attacker.attack/Math.max(1,defender.defense))/50)+2;
+const estimated=Math.max(1,Math.floor(raw*stab*effectiveness*weather));
+const minDamage=Math.max(1,Math.floor(estimated*0.85));
+const maxDamage=Math.max(minDamage,Math.floor(estimated));
+const multiplier=(stab*effectiveness*weather).toFixed(2);
+const effectivenessLabel=effectiveness===2?"Super effective":effectiveness===0.5?"Not very effective":"Neutral effectiveness";
+status.style.display="none";
+result.innerHTML='<div class="raid-calculator-card"><h3>⚡ Estimated Damage</h3><div class="raid-calculator-grid"><div class="raid-calculator-stat"><strong>'+minDamage+'–'+maxDamage+'</strong><span>Damage range</span></div><div class="raid-calculator-stat"><strong>'+multiplier+'×</strong><span>Total modifier</span></div><div class="raid-calculator-stat"><strong>'+attacker.attack+'</strong><span>Base Attack</span></div><div class="raid-calculator-stat"><strong>'+defender.defense+'</strong><span>Base Defense</span></div></div><p><strong>'+attacker.name+'</strong> using a <strong>'+moveType+'</strong> move against <strong>'+defender.name+'</strong>.</p><span class="raid-calculator-chip">'+effectivenessLabel+'</span><span class="raid-calculator-chip">STAB '+stab+'×</span><span class="raid-calculator-chip">Weather '+weather+'×</span><div class="raid-calculator-warning">For planning only: actual Pokémon GO damage also depends on move-specific mechanics, raid boss stats, friendship, bonuses, timing and other battle rules.</div></div>';
+}catch(error){status.style.display="block";status.textContent="Could not load calculator data. Try again.";result.innerHTML='<div class="raid-calculator-card">Pokémon data could not be loaded right now.</div>';console.error("Dex Go raid calculator error:",error);}
+}
+
 let movesDatabaseData=null;
 let movesDatabaseRequestToken=0;
 
