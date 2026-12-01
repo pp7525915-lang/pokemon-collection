@@ -109,6 +109,36 @@ async function dexGoLoadCloudCollection(){
   const user=session?.user;
   if(!user)return;
 
+  const accountStorageKey="dexGoCollection_"+user.id;
+
+  // Preserve every known device collection before touching cloud state.
+  // This gives us a recovery path if an older/empty cloud snapshot is loaded.
+  const localCollections=[];
+  const seenLocalKeys=new Set();
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(!key||(!key.startsWith("dexGoCollection_")&&key!=="dexGoCollection"))continue;
+      if(seenLocalKeys.has(key))continue;
+      seenLocalKeys.add(key);
+      const raw=localStorage.getItem(key);
+      if(!raw)continue;
+      const parsed=JSON.parse(raw);
+      if(Array.isArray(parsed))localCollections.push({key,collection:parsed});
+    }
+  }catch(error){
+    console.error("Dex Go local collection recovery scan error:",error);
+  }
+
+  const localBackup=localCollections.reduce((all,item)=>all.concat(item.collection),[]);
+  if(localBackup.length){
+    const recoveryKey="dexGoCollection_recovery_"+user.id;
+    localStorage.setItem(recoveryKey,JSON.stringify({
+      savedAt:new Date().toISOString(),
+      collection:localBackup
+    }));
+  }
+
   const {data,error}=await dexGoSupabase
     .from("user_collections")
     .select("collection,updated_at,visibility")
@@ -117,7 +147,8 @@ async function dexGoLoadCloudCollection(){
 
   if(error){
     console.error("Dex Go cloud load error:",error);
-    dexGoAccountMessage("Cloud sync is not ready yet. Run the Part 31 Supabase SQL setup, then refresh.",true);
+    dexGoAccountMessage("Cloud sync could not be read. Your device collection was preserved and was not overwritten.",true);
+    dexGoRenderCloudSyncStatus("Cloud load failed. Local data preserved.",true);
     return;
   }
 
@@ -130,50 +161,74 @@ async function dexGoLoadCloudCollection(){
     dexGoRenderCloudSyncStatus("Cloud collection loaded.");
 
     const cloudCollection=Array.isArray(data.collection)?data.collection:[];
-    const accountStorageKey="dexGoCollection_"+user.id;
-    const guestRaw=localStorage.getItem("dexGoCollection_guest")||localStorage.getItem("dexGoCollection");
-    const accountRaw=localStorage.getItem(accountStorageKey);
-    let guestCollection=[];
-    let accountLocalCollection=[];
-    try{
-      const parsedGuest=guestRaw?JSON.parse(guestRaw):[];
-      guestCollection=Array.isArray(parsedGuest)?parsedGuest:[];
-      const parsedAccount=accountRaw?JSON.parse(accountRaw):[];
-      accountLocalCollection=Array.isArray(parsedAccount)?parsedAccount:[];
-    }catch(error){
-      console.error("Dex Go local collection migration parse error:",error);
-    }
-
-    // Never discard device records just because the cloud snapshot is older.
-    // Merge cloud + account-local + guest records, then persist the merged
-    // collection to the signed-in account. This recovers Pokémon added before
-    // sign-in and also preserves records added locally after an older cloud sync.
     const merged=[];
     const seen=new Set();
-    [...cloudCollection,...accountLocalCollection,...guestCollection].forEach(item=>{
+
+    // Merge by a stable logical record identity instead of the whole JSON blob.
+    // Metadata changes (CP/IV/date/form/etc.) should not create duplicate records.
+    const recordKey=item=>{
+      if(!item||typeof item!=="object")return null;
+      if(item.id!=null&&String(item.id).trim())return "id:"+String(item.id);
+      const pokemonId=Number(item.pokemonId);
+      const name=String(item.name||"").trim().toLowerCase();
+      const form=String(item.form||item.variant||"").trim().toLowerCase();
+      const costume=String(item.costume||"").trim().toLowerCase();
+      const caughtDate=String(item.caughtDate||"").trim();
+      const cp=item.cp!=null?String(item.cp):"";
+      const iv=item.ivPercent!=null?String(item.ivPercent):"";
+      return ["p",Number.isFinite(pokemonId)?pokemonId:name,form,costume,caughtDate,cp,iv].join("|");
+    };
+
+    [...cloudCollection,...localCollections.flatMap(item=>item.collection)].forEach(item=>{
       if(!item||typeof item!=="object")return;
-      const key=JSON.stringify(item);
+      const key=recordKey(item)||("raw:"+JSON.stringify(item));
       if(seen.has(key))return;
       seen.add(key);
       merged.push(item);
     });
-    const localNeedsMerge=merged.length!==cloudCollection.length;
-    if(localNeedsMerge){
+
+    // Never replace device data with an empty/older cloud snapshot.
+    // Only write the merged result when it actually contains device records.
+    const hasLocalRecords=localCollections.some(item=>item.collection.length>0);
+    const needsMerge=merged.length!==cloudCollection.length;
+
+    if(needsMerge){
       localStorage.setItem(accountStorageKey,JSON.stringify(merged));
       await dexGoWriteCloudCollection(merged);
       if(typeof renderCollection==="function")renderCollection();
       if(typeof updateStats==="function")updateStats();
       if(typeof updatePokedex==="function")updatePokedex();
-      dexGoAccountMessage("Recovered "+merged.length+" Pokémon from this device/account data and synced them.");
+      dexGoAccountMessage("Recovered "+merged.length+" Pokémon from cloud/device data and synced the merged collection.");
       return;
     }
+
+    localStorage.setItem(accountStorageKey,JSON.stringify(cloudCollection));
+    if(typeof renderCollection==="function")renderCollection();
+    if(typeof updateStats==="function")updateStats();
+    if(typeof updatePokedex==="function")updatePokedex();
     return;
   }
 
-  const localCollection=typeof getCollection==="function"?getCollection():JSON.parse(localStorage.getItem("dexGoCollection")||"[]");
-  await dexGoWriteCloudCollection(localCollection);
-}
+  // No readable cloud row. Do NOT blindly write an empty local collection,
+  // because that can destroy a cloud snapshot when RLS/session state is wrong.
+  const localCollection=localCollections.find(item=>item.key===accountStorageKey)?.collection
+    ||localCollections.find(item=>item.key==="dexGoCollection_guest")?.collection
+    ||localCollections.find(item=>item.key==="dexGoCollection")?.collection
+    ||[];
 
+  if(localCollection.length){
+    localStorage.setItem(accountStorageKey,JSON.stringify(localCollection));
+    await dexGoWriteCloudCollection(localCollection);
+    if(typeof renderCollection==="function")renderCollection();
+    if(typeof updateStats==="function")updateStats();
+    if(typeof updatePokedex==="function")updatePokedex();
+    dexGoAccountMessage("Recovered "+localCollection.length+" Pokémon from this device and synced them.");
+    return;
+  }
+
+  dexGoAccountMessage("No readable cloud collection was found. Your device data was preserved; nothing was overwritten.",true);
+  dexGoRenderCloudSyncStatus("No cloud collection found. Local data preserved.",true);
+}
 async function dexGoSetCollectionVisibility(value){
   if(!dexGoIsSignedIn()){
     const select=document.getElementById("collectionVisibility");
