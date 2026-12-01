@@ -813,7 +813,7 @@ main{max-width:1200px;padding:20px}
 <label for="collectionSearch">🔎 Search My Pokémon</label>
 <input id="collectionSearch" type="text" placeholder="Pikachu, shiny:yes, type:fire, tag:trade, gen:1, cp:>=1500...">
 </div>
-<div class="advanced-search-help"><span>Try:</span><button type="button" onclick="setAdvancedSearchExample('shiny:yes')">shiny:yes</button><button type="button" onclick="setAdvancedSearchExample('type:fire')">type:fire</button><button type="button" onclick="setAdvancedSearchExample('gen:1')">gen:1</button><button type="button" onclick="setAdvancedSearchExample('cp:>=1500')">cp:&gt;=1500</button><button type="button" onclick="setAdvancedSearchExample('tag:pvp')">tag:pvp</button></div>
+<div class="advanced-search-help"><span>Try:</span><button type="button" onclick="setAdvancedSearchExample('shiny:yes')">shiny:yes</button><button type="button" onclick="setAdvancedSearchExample('type:fire')">type:fire</button><button type="button" onclick="setAdvancedSearchExample('gen:1')">gen:1</button><button type="button" onclick="setAdvancedSearchExample('cp:>=1500')">cp:&gt;=1500</button><button type="button" onclick="setAdvancedSearchExample('tag:pvp')">tag:pvp</button></div><div class="filter-row"><div><label for="collectionSort">Sort My Pokémon</label><select id="collectionSort" onchange="renderCollection()"><option value="recent">🕐 Recently Added</option><option value="number"># Pokédex Number</option><option value="name">🔤 Name A–Z</option><option value="cp">⚡ Highest CP</option><option value="iv">⭐ Highest IV</option><option value="shiny">✨ Shiny First</option><option value="lucky">🍀 Lucky First</option></select></div></div>
 <div class="filter-row"><div>
 <label for="ivFilter">IV Stars</label>
 <select id="ivFilter">
@@ -2349,6 +2349,7 @@ lucky:document.getElementById("luckyFilter").value,
 type:document.getElementById("typeFilter").value,
 form:document.getElementById("formFilter").value,
 variant:document.getElementById("variantFilter").value,
+sort:document.getElementById("collectionSort")?.value||"recent",
 
 };
 }
@@ -2366,6 +2367,7 @@ document.getElementById("luckyFilter").value="all";
 document.getElementById("typeFilter").value="all";
 document.getElementById("formFilter").value="all";
 document.getElementById("variantFilter").value="all";
+if(document.getElementById("collectionSort"))document.getElementById("collectionSort").value="recent";
 
 renderCollection();
 }
@@ -2452,6 +2454,16 @@ collectionList.innerHTML='<div class="my-pokemon-grid"></div>';
 const collectionGrid=collectionList.querySelector(".my-pokemon-grid");
 if(collection.length===0){
 collectionList.innerHTML='<div class="panel"><p>No Pokémon added yet.</p></div>';
+const sortMode=filters.sort||"recent";
+filteredCollection.sort((a,b)=>{
+if(sortMode==="number")return Number(a.pokemonId||a.id||0)-Number(b.pokemonId||b.id||0);
+if(sortMode==="name")return formatPokemonName(a.name||"").localeCompare(formatPokemonName(b.name||""));
+if(sortMode==="cp")return Number(b.cp||0)-Number(a.cp||0);
+if(sortMode==="iv")return getIVTotal(b.attackIV,b.defenseIV,b.staminaIV)-getIVTotal(a.attackIV,a.defenseIV,a.staminaIV);
+if(sortMode==="shiny")return Number(b.shiny===true)-Number(a.shiny===true);
+if(sortMode==="lucky")return Number(b.lucky===true)-Number(a.lucky===true);
+return collection.indexOf(b)-collection.indexOf(a);
+});
 const summary=document.getElementById("collectionFilterSummary");if(summary)summary.textContent="Showing 0 of 0 Pokémon";
 return;
 }
