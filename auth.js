@@ -10,6 +10,7 @@ let dexGoCloudSyncTimer = null;
 let dexGoCloudSyncInFlight = false;
 let dexGoCloudSyncQueued = null;
 let dexGoCloudLastSyncedAt = null;
+let dexGoCollectionVisibility = "private";
 
 function dexGoRenderCloudSyncStatus(message,isError=false){
   const status=document.getElementById("cloudSyncStatusText");
@@ -68,6 +69,7 @@ async function dexGoWriteCloudCollection(collection){
   const payload={
     user_id:user.id,
     collection:Array.isArray(collection)?collection:[],
+    visibility:dexGoCollectionVisibility,
     updated_at:new Date().toISOString()
   };
   const {error}=await dexGoSupabase
@@ -109,7 +111,7 @@ async function dexGoLoadCloudCollection(){
 
   const {data,error}=await dexGoSupabase
     .from("user_collections")
-    .select("collection,updated_at")
+    .select("collection,updated_at,visibility")
     .eq("user_id",user.id)
     .maybeSingle();
 
@@ -120,6 +122,10 @@ async function dexGoLoadCloudCollection(){
   }
 
   if(data){
+    dexGoCollectionVisibility=data.visibility==="public"?"public":"private";
+    const visibilitySelect=document.getElementById("collectionVisibility");
+    if(visibilitySelect)visibilitySelect.value=dexGoCollectionVisibility;
+    dexGoRenderVisibilityStatus();
     dexGoCloudLastSyncedAt=data.updated_at||null;
     dexGoRenderCloudSyncStatus("Cloud collection loaded.");
     const cloudCollection=Array.isArray(data.collection)?data.collection:[];
@@ -160,6 +166,7 @@ async function dexGoInitAuth(){
   dexGoSetAccountState(initialUser);
   dexGoRenderCloudSyncStatus(initialUser?"Cloud sync is ready.":"Sign in to enable cloud sync.");
   if(initialUser)await dexGoLoadCloudCollection();
+  await dexGoLoadPublicCollection();
 
   dexGoSupabase.auth.onAuthStateChange(async(_event,session)=>{
     const user=session?.user||null;
