@@ -9,6 +9,19 @@ let dexGoSupabase = null;
 let dexGoCloudSyncTimer = null;
 let dexGoCloudSyncInFlight = false;
 let dexGoCloudSyncQueued = null;
+let dexGoCloudLastSyncedAt = null;
+
+function dexGoRenderCloudSyncStatus(message,isError=false){
+  const status=document.getElementById("cloudSyncStatusText");
+  const last=document.getElementById("cloudSyncLastSynced");
+  if(status)status.textContent=message;
+  if(last){
+    last.textContent=dexGoCloudLastSyncedAt
+      ? "Last synced: "+new Date(dexGoCloudLastSyncedAt).toLocaleString()
+      : "Cloud sync has not run yet.";
+    last.style.color=isError?"#991b1b":"var(--muted)";
+  }
+}
 
 function dexGoAccountMessage(message,isError=false){
   const box=document.getElementById("accountMessage");
@@ -62,8 +75,12 @@ async function dexGoWriteCloudCollection(collection){
     .upsert(payload,{onConflict:"user_id"});
   if(error){
     console.error("Dex Go cloud save error:",error);
+    dexGoRenderCloudSyncStatus("Cloud sync failed. Your local collection is still safe.",true);
     dexGoAccountMessage("Cloud sync could not save your latest collection. Your local collection is still safe.",true);
+    return;
   }
+  dexGoCloudLastSyncedAt=payload.updated_at;
+  dexGoRenderCloudSyncStatus("Cloud sync is up to date.");
 }
 
 function dexGoQueueCloudSync(collection){
@@ -103,6 +120,8 @@ async function dexGoLoadCloudCollection(){
   }
 
   if(data){
+    dexGoCloudLastSyncedAt=data.updated_at||null;
+    dexGoRenderCloudSyncStatus("Cloud collection loaded.");
     const cloudCollection=Array.isArray(data.collection)?data.collection:[];
     if(typeof saveCollection==="function"){
       saveCollection(cloudCollection,true);
@@ -123,6 +142,7 @@ async function dexGoLoadCloudCollection(){
 async function dexGoInitAuth(){
   if(!DEX_GO_SUPABASE_URL||!DEX_GO_SUPABASE_ANON_KEY){
     dexGoSetAccountState(null);
+    dexGoRenderCloudSyncStatus("Cloud sync is unavailable.");
     dexGoAccountMessage("Account backend is not connected yet. Add your Supabase project URL and publishable key to auth.js to enable login.",true);
     return;
   }
@@ -138,11 +158,13 @@ async function dexGoInitAuth(){
   }
   const initialUser=data.session?.user||null;
   dexGoSetAccountState(initialUser);
+  dexGoRenderCloudSyncStatus(initialUser?"Cloud sync is ready.":"Sign in to enable cloud sync.");
   if(initialUser)await dexGoLoadCloudCollection();
 
   dexGoSupabase.auth.onAuthStateChange(async(_event,session)=>{
     const user=session?.user||null;
     dexGoSetAccountState(user);
+    dexGoRenderCloudSyncStatus(user?"Cloud sync is ready.":"Sign in to enable cloud sync.");
     if(user){
       await dexGoLoadCloudCollection();
     }else{
