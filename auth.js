@@ -151,6 +151,33 @@ function dexGoQueueCloudSync(collection){
   },500);
 }
 
+function dexGoHydrateLocalCollectionForUser(userId){
+  if(!userId||typeof dexGoReadRecoverySources!=="function")return 0;
+  const sources=dexGoReadRecoverySources(userId);
+  const account=sources.find(item=>item.key==="dexGoCollection_"+userId);
+  let source=account&&account.count>0?account:null;
+  if(!source){
+    source=sources.find(item=>item.key==="dexGoCollection_guest"&&item.count>0)
+      ||sources.find(item=>item.key==="dexGoCollection"&&item.count>0)
+      ||sources.find(item=>item.key==="dexGoCollection_recovery_"+userId&&item.count>0)
+      ||null;
+  }
+  if(!source||!Array.isArray(source.collection)||!source.collection.length)return 0;
+
+  const normalized=dexGoEnsureCollectionRecordIds(source.collection);
+  const saved=dexGoSafeSetStorage("dexGoCollection_"+userId,JSON.stringify(normalized));
+  if(!saved)return 0;
+
+  // Render the device copy immediately. Cloud loading happens afterwards and
+  // can merge/reconcile it without leaving My Pokémon blank while Supabase is
+  // still loading or temporarily unavailable.
+  if(typeof renderCollection==="function")renderCollection();
+  if(typeof updateStats==="function")updateStats();
+  if(typeof updatePokedex==="function")updatePokedex();
+  if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
+  return normalized.length;
+}
+
 async function dexGoLoadCloudCollectionInternal(){
   if(!dexGoSupabase)return;
   const {data:{session}}=await dexGoSupabase.auth.getSession();
@@ -511,6 +538,9 @@ async function dexGoInitAuth(){
   dexGoSetAccountState(initialUser);
   dexGoRenderCloudSyncStatus(initialUser?"Cloud sync is ready.":"Sign in to enable cloud sync.");
   if(initialUser){
+    // Hydrate any already-saved device collection before waiting on Supabase.
+    // This makes existing Pokémon appear immediately when the account opens.
+    dexGoHydrateLocalCollectionForUser(initialUser.id);
     await dexGoLoadCloudCollection();
     await dexGoAutoRecoverCollection();
     // Account data must be visible immediately after opening the account.
@@ -542,6 +572,8 @@ async function dexGoInitAuth(){
       // collection when the signed-in user actually changes/authenticates again.
       if(_event==="SIGNED_IN"||_event==="USER_UPDATED"){
         setTimeout(async()=>{
+          // Restore the local account/device copy first, then reconcile with cloud.
+          dexGoHydrateLocalCollectionForUser(user.id);
           await dexGoLoadCloudCollection();
           await dexGoAutoRecoverCollection();
           const current=typeof getCollection==="function"?getCollection():[];
