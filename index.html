@@ -2570,7 +2570,7 @@ if(pokemon.variant&&pokemon.variant!=="Normal")badges.push('<span class="home-fe
 else if(pokemon.form&&pokemon.form!=="Normal")badges.push('<span class="home-featured-badge">'+pokemon.form+'</span>');
 card.innerHTML='<img data-preferred-artwork="true" src="'+displayImage+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-featured-number">#'+String(pokemon.pokemonId).padStart(3,"0")+'</div><h3>'+formatPokemonName(pokemon.name)+'</h3><div class="home-featured-meta"><span class="home-featured-badge">CP '+(pokemon.cp||0)+'</span><span class="home-featured-badge">'+stars+'</span>'+badges.join("")+'</div>';
 getPreferredPokemonArtwork(pokemon).then(url=>{const artwork=card.querySelector("[data-preferred-artwork]");if(url&&artwork)artwork.src=url;});
-card.onclick=()=>showSection("collection",document.querySelector('nav button[data-section="collection"]')||document.querySelectorAll("nav button")[3]);
+card.onclick=()=>showSection("collection");
 card.style.cursor="pointer";
 grid.appendChild(card);
 });
@@ -2597,7 +2597,7 @@ const stars=getAppraisalStars(pokemon.attackIV,pokemon.defenseIV,pokemon.stamina
 const specialBadge=pokemon.shiny?"✨ Shiny":pokemon.lucky?"🍀 Lucky":pokemon.variant&&pokemon.variant!=="Normal"?pokemon.variant:pokemon.form&&pokemon.form!=="Normal"?pokemon.form:pokemon.costume?"👕 Costume":pokemon.event?"🎉 Event":pokemon.background?"🖼️ Background":pokemon.photo?"📸 Photo":"";
 card.innerHTML='<span class="home-insight-icon">'+icon+'</span><img data-preferred-artwork="true" src="'+(pokemon.photo||getPokemonArtwork(pokemon))+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-insight-label">'+label+'</div><div class="home-insight-name">#'+String(pokemon.pokemonId).padStart(3,"0")+' '+formatPokemonName(pokemon.name)+'</div><div class="home-insight-meta">CP '+(pokemon.cp||0)+' • IV '+calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)+'% '+(stars||"0★")+(specialBadge?" • "+specialBadge:"")+'</div>';
 getPreferredPokemonArtwork(pokemon).then(url=>{const artwork=card.querySelector("[data-preferred-artwork]");if(url&&artwork)artwork.src=url;});
-card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[3]);
+card.onclick=()=>showSection("collection");
 box.appendChild(card);
 });
 }
@@ -2725,7 +2725,7 @@ if(best)best.textContent=bestGeneration||"—";
 if(complete)complete.textContent=completeRegions;
 }
 function openGenerationInPokedex(generation,status){
-showSection("pokedex",document.querySelector('nav button[data-section="pokedex"]')||document.querySelectorAll("nav button")[3]);
+showSection("pokedex");
 const statusSelect=document.getElementById("pokedexStatusFilter");
 if(statusSelect)statusSelect.value=status;
 const search=document.getElementById("pokedexSearch");
