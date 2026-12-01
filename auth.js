@@ -139,6 +139,22 @@ async function dexGoLoadCloudCollection(){
     }));
   }
 
+  // Also recover the protected snapshot created during the previous account-load
+  // attempt. It is intentionally stored outside the normal account collection key
+  // so a bad cloud response cannot erase the last known device copy.
+  const recoveryKey="dexGoCollection_recovery_"+user.id;
+  try{
+    const recoveryRaw=localStorage.getItem(recoveryKey);
+    if(recoveryRaw){
+      const recoveryParsed=JSON.parse(recoveryRaw);
+      if(Array.isArray(recoveryParsed?.collection)&&recoveryParsed.collection.length){
+        localCollections.push({key:recoveryKey,collection:recoveryParsed.collection});
+      }
+    }
+  }catch(error){
+    console.error("Dex Go recovery snapshot read error:",error);
+  }
+
   const {data,error}=await dexGoSupabase
     .from("user_collections")
     .select("collection,updated_at,visibility")
