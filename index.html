@@ -5630,7 +5630,25 @@ document.getElementById("movesDatabasePokemon")?.addEventListener("change",rende
 document.getElementById("movesDatabaseType")?.addEventListener("change",renderMovesDatabase);
 document.getElementById("movesDatabaseSearch")?.addEventListener("input",renderMovesDatabase);
 populateTeamBuilderSelectors();
+function initializePokemonData(){
+  const cached=(()=>{
+    try{
+      const parsed=JSON.parse(localStorage.getItem(DEX_GO_POKEMON_DATA_CACHE)||"[]");
+      return Array.isArray(parsed)?parsed:[];
+    }catch(error){
+      console.error("Dex Go Pokémon startup cache error:",error);
+      return [];
+    }
+  })();
+  if(cached.length){
+    applyPokemonData(cached);
+    setPokemonDataStatus("Ready","Pokémon data loaded from the saved device cache.");
+    return;
+  }
+  if(typeof refreshPokemonData==="function")refreshPokemonData();
+}
 window.addEventListener("DOMContentLoaded",function(){
+  initializePokemonData();
   if(typeof dexGoRenderActivityLog==="function")dexGoRenderActivityLog();
   if(typeof dexGoLoadSharedCollection==="function")dexGoLoadSharedCollection();
 });
