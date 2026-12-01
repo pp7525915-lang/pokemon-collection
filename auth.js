@@ -543,7 +543,9 @@ window.addEventListener("load",dexGoInitAuth);
 
 function dexGoCollectionRecordKey(item){
   if(!item||typeof item!=="object")return null;
-  if(item.id!=null&&String(item.id).trim())return "id:"+String(item.id);
+  // Generated local record IDs are not portable across cloud/recovery copies.
+  // Use the Pokémon record fields for reconciliation so the same catch is not
+  // duplicated just because it received a different UUID on another copy.
   const pokemonId=Number(item.pokemonId);
   const name=String(item.name||"").trim().toLowerCase();
   const form=String(item.form||item.variant||"").trim().toLowerCase();
@@ -551,7 +553,12 @@ function dexGoCollectionRecordKey(item){
   const caughtDate=String(item.caughtDate||"").trim();
   const cp=item.cp!=null?String(item.cp):"";
   const iv=item.ivPercent!=null?String(item.ivPercent):"";
-  return ["p",Number.isFinite(pokemonId)?pokemonId:name,form,costume,caughtDate,cp,iv].join("|");
+  const shiny=item.shiny?"1":"0";
+  const lucky=item.lucky?"1":"0";
+  const shadow=item.shadow?"1":"0";
+  const purified=item.purified?"1":"0";
+  const gender=String(item.gender||"").trim().toLowerCase();
+  return ["p",Number.isFinite(pokemonId)?pokemonId:name,form,costume,caughtDate,cp,iv,shiny,lucky,shadow,purified,gender].join("|");
 }
 
 function dexGoRecoveryRecordKey(item){
