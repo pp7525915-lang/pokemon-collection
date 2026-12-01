@@ -5630,8 +5630,10 @@ document.getElementById("movesDatabasePokemon")?.addEventListener("change",rende
 document.getElementById("movesDatabaseType")?.addEventListener("change",renderMovesDatabase);
 document.getElementById("movesDatabaseSearch")?.addEventListener("input",renderMovesDatabase);
 populateTeamBuilderSelectors();
-dexGoRenderActivityLog();
-dexGoLoadSharedCollection();
+window.addEventListener("DOMContentLoaded",function(){
+  if(typeof dexGoRenderActivityLog==="function")dexGoRenderActivityLog();
+  if(typeof dexGoLoadSharedCollection==="function")dexGoLoadSharedCollection();
+});
 </script>
 </body>
 </html>
