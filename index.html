@@ -1552,7 +1552,8 @@ renderTeamBuilder();
 
 let raidCalculatorPokemonCache={};
 function getRaidCalculatorOwnedIds(){
-return [...new Set((Array.isArray(myPokemon)?myPokemon:[]).map(item=>Number(item.pokemonId||item.id)).filter(Boolean))].sort((a,b)=>a-b);
+const collection=getCollection();
+return [...new Set(collection.map(item=>Number(item.pokemonId||item.id)).filter(id=>Number.isFinite(id)&&id>0))].sort((a,b)=>a-b);
 }
 function populateRaidCalculator(){
 const attacker=document.getElementById("raidCalculatorAttacker");
