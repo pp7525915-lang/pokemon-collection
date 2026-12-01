@@ -144,35 +144,28 @@ async function dexGoLoadCloudCollection(){
       console.error("Dex Go local collection migration parse error:",error);
     }
 
-    // If the cloud snapshot is empty, do not replace a local account collection
-    // or guest collection with an empty array. Recover both local sources and
-    // sync the combined records to the signed-in account.
-    if(cloudCollection.length===0&&(guestCollection.length>0||accountLocalCollection.length>0)){
-      const merged=[];
-      const seen=new Set();
-      [...accountLocalCollection,...guestCollection].forEach(item=>{
-        const key=JSON.stringify(item);
-        if(seen.has(key))return;
-        seen.add(key);
-        merged.push(item);
-      });
+    // Never discard device records just because the cloud snapshot is older.
+    // Merge cloud + account-local + guest records, then persist the merged
+    // collection to the signed-in account. This recovers Pokémon added before
+    // sign-in and also preserves records added locally after an older cloud sync.
+    const merged=[];
+    const seen=new Set();
+    [...cloudCollection,...accountLocalCollection,...guestCollection].forEach(item=>{
+      if(!item||typeof item!=="object")return;
+      const key=JSON.stringify(item);
+      if(seen.has(key))return;
+      seen.add(key);
+      merged.push(item);
+    });
+    const localNeedsMerge=merged.length!==cloudCollection.length;
+    if(localNeedsMerge){
       localStorage.setItem(accountStorageKey,JSON.stringify(merged));
       await dexGoWriteCloudCollection(merged);
       if(typeof renderCollection==="function")renderCollection();
       if(typeof updateStats==="function")updateStats();
       if(typeof updatePokedex==="function")updatePokedex();
-      dexGoAccountMessage("Recovered "+merged.length+" Pokémon from this device and synced them to your account.");
+      dexGoAccountMessage("Recovered "+merged.length+" Pokémon from this device/account data and synced them.");
       return;
-    }
-
-    if(typeof saveCollection==="function"){
-      saveCollection(cloudCollection,true);
-      if(typeof renderCollection==="function")renderCollection();
-      if(typeof updateStats==="function")updateStats();
-      if(typeof updatePokedex==="function")updatePokedex();
-    }else{
-      const storageKey="dexGoCollection_"+user.id;
-      localStorage.setItem(storageKey,JSON.stringify(cloudCollection));
     }
     return;
   }
