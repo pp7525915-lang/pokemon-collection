@@ -28,8 +28,7 @@ function dexGoSafeParseArray(raw,fallback=[]){
 function dexGoEnsureCollectionRecordIds(collection){
   if(!Array.isArray(collection))return [];
   const usedIds=new Set();
-  return collection.map(item=>{
-    if(!item||typeof item!=="object")return item;
+  return collection.filter(item=>item&&typeof item==="object").map(item=>{
     const existingId=item.id!=null?String(item.id).trim():"";
     if(existingId&&!usedIds.has(existingId)){
       usedIds.add(existingId);
