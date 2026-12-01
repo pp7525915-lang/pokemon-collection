@@ -128,14 +128,37 @@ async function dexGoLoadCloudCollection(){
     dexGoRenderVisibilityStatus();
     dexGoCloudLastSyncedAt=data.updated_at||null;
     dexGoRenderCloudSyncStatus("Cloud collection loaded.");
+
     const cloudCollection=Array.isArray(data.collection)?data.collection:[];
+    const guestRaw=localStorage.getItem("dexGoCollection_guest")||localStorage.getItem("dexGoCollection");
+    let guestCollection=[];
+    try{
+      const parsed=guestRaw?JSON.parse(guestRaw):[];
+      guestCollection=Array.isArray(parsed)?parsed:[];
+    }catch(error){
+      console.error("Dex Go guest collection migration parse error:",error);
+    }
+
+    // If the account was previously created with an empty cloud snapshot,
+    // recover Pokémon that were added before the user signed in.
+    if(cloudCollection.length===0&&guestCollection.length>0){
+      const migratedCollection=guestCollection.slice();
+      localStorage.setItem("dexGoCollection_"+user.id,JSON.stringify(migratedCollection));
+      await dexGoWriteCloudCollection(migratedCollection);
+      if(typeof renderCollection==="function")renderCollection();
+      if(typeof updateStats==="function")updateStats();
+      if(typeof updatePokedex==="function")updatePokedex();
+      dexGoAccountMessage("Recovered "+migratedCollection.length+" Pokémon from this device and synced them to your account.");
+      return;
+    }
+
     if(typeof saveCollection==="function"){
       saveCollection(cloudCollection,true);
       if(typeof renderCollection==="function")renderCollection();
       if(typeof updateStats==="function")updateStats();
+      if(typeof updatePokedex==="function")updatePokedex();
     }else{
-      const userId=window.dexGoCurrentUserId||null;
-      const storageKey=userId?"dexGoCollection_"+userId:"dexGoCollection_guest";
+      const storageKey="dexGoCollection_"+user.id;
       localStorage.setItem(storageKey,JSON.stringify(cloudCollection));
     }
     return;
