@@ -2695,8 +2695,14 @@ function renderGenerationProgress(){
 const grid=document.getElementById("generationProgressGrid");
 if(!grid)return;
 const collection=getCollection();
-const ownedIds=new Set(collection.map(item=>Number(item.pokemonId)).filter(id=>id>=1&&id<=1025));
-const generationTotals={1:151,2:100,3:135,4:107,5:156,6:72,7:88,8:96,9:120};
+const dexTotal=Array.isArray(pokemonList)&&pokemonList.length?pokemonList.length:1025;
+const ownedIds=new Set(collection.map(item=>Number(item.pokemonId)).filter(id=>id>=1&&id<=dexTotal));
+const generationTotals=Array.isArray(pokemonList)&&pokemonList.length
+?Object.keys({1:0,2:0,3:0,4:0,5:0,6:0,7:0,8:0,9:0}).reduce((totals,generation)=>{
+totals[generation]=pokemonList.filter(p=>getGenerationInfo(p.id).number===Number(generation)).length;
+return totals;
+},{})
+:{1:151,2:100,3:135,4:107,5:156,6:72,7:88,8:96,9:120};
 const generationNames={1:"Gen 1 — Kanto",2:"Gen 2 — Johto",3:"Gen 3 — Hoenn",4:"Gen 4 — Sinnoh",5:"Gen 5 — Unova",6:"Gen 6 — Kalos",7:"Gen 7 — Alola",8:"Gen 8 — Galar",9:"Gen 9 — Paldea"};
 let bestGeneration=null;
 let bestPercent=-1;
@@ -2735,7 +2741,7 @@ const search=document.getElementById("pokedexSearch");
 if(search)search.value="";
 renderPokedex();
 const cards=[...document.querySelectorAll(".pokedex-card")];
-const matching=pokemonList.filter(p=>Number(p.id)>=1&&Number(p.id)<=1025&&getGenerationInfo(p.id).number===Number(generation));
+const matching=pokemonList.filter(p=>Number(p.id)>=1&&Number(p.id)<=dexTotal&&getGenerationInfo(p.id).number===Number(generation));
 const ids=new Set(matching.map(p=>Number(p.id)));
 cards.forEach(card=>{
 const id=Number((card.querySelector(".pokedex-card-number")?.textContent||"").replace("#",""));
@@ -2744,7 +2750,8 @@ card.style.display=ids.has(id)?"":"none";
 }
 function updateStats(){
 const collection=getCollection(),total=collection.length;
-const uniqueIds=[...new Set(collection.map(pokemon=>Number(pokemon.pokemonId)).filter(id=>id>=1&&id<=1025))];
+const dexTotal=Array.isArray(pokemonList)&&pokemonList.length?pokemonList.length:1025;
+const uniqueIds=[...new Set(collection.map(pokemon=>Number(pokemon.pokemonId)).filter(id=>id>=1&&id<=dexTotal))];
 const unique=uniqueIds.length;
 const hundos=collection.filter(pokemon=>Number(pokemon.attackIV)===15&&Number(pokemon.defenseIV)===15&&Number(pokemon.staminaIV)===15).length;
 const shinyCount=collection.filter(pokemon=>pokemon.shiny===true).length;
@@ -2762,13 +2769,13 @@ if(Object.prototype.hasOwnProperty.call(variantCounts,variant))variantCounts[var
 });
 const starCounts=[0,0,0,0,0];
 collection.forEach(pokemon=>{starCounts[getAppraisalStarCount(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)]++;});
-const missing=1025-unique;
-const progress=Number(((unique/1025)*100).toFixed(1));
+const missing=Math.max(0,dexTotal-unique);
+const progress=Number(((unique/dexTotal)*100).toFixed(1));
 document.getElementById("homeTotal").textContent=total;
 document.getElementById("homeUnique").textContent=unique;
 document.getElementById("homeHundo").textContent=hundos;
 document.getElementById("homeProgressText").textContent=progress+"%";
-document.getElementById("homeProgressLabel").textContent=unique+" / 1025 Pokémon collected";
+document.getElementById("homeProgressLabel").textContent=unique+" / "+dexTotal+" Pokémon collected";
 document.getElementById("homeProgressBar").style.width=progress+"%";
 const homeProgressSnapshotPercent=document.getElementById("homeProgressSnapshotPercent");
 const homeProgressSnapshotBar=document.getElementById("homeProgressSnapshotBar");
@@ -2780,9 +2787,9 @@ const homeGenerationSnapshotBar=document.getElementById("homeGenerationSnapshotB
 const homeGenerationSnapshotText=document.getElementById("homeGenerationSnapshotText");
 if(homeProgressSnapshotPercent)homeProgressSnapshotPercent.textContent=progress+"%";
 if(homeProgressSnapshotBar)homeProgressSnapshotBar.style.width=progress+"%";
-if(homeProgressSnapshotText)homeProgressSnapshotText.textContent=unique+" / 1025 Pokémon collected";
+if(homeProgressSnapshotText)homeProgressSnapshotText.textContent=unique+" / "+dexTotal+" Pokémon collected";
 if(homeMissingSnapshot)homeMissingSnapshot.textContent=missing;
-if(homeMissingSnapshotBar)homeMissingSnapshotBar.style.width=(100-(missing/1025*100))+"%";
+if(homeMissingSnapshotBar)homeMissingSnapshotBar.style.width=(100-(missing/dexTotal*100))+"%";
 const completeGenerations=Object.keys({1:151,2:100,3:135,4:107,5:156,6:72,7:88,8:96,9:120}).filter(g=>{
 const total={1:151,2:100,3:135,4:107,5:156,6:72,7:88,8:96,9:120}[g];
 const collected=uniqueIds.filter(id=>getGenerationInfo(id).number===Number(g)).length;
@@ -2800,7 +2807,7 @@ document.getElementById("stats1Star").textContent=starCounts[1];
 document.getElementById("stats2Star").textContent=starCounts[2];
 document.getElementById("stats3Star").textContent=starCounts[3];
 document.getElementById("stats4Star").textContent=starCounts[4];
-document.getElementById("statsProgressText").textContent=unique+" / 1025 Pokémon collected — "+progress+"%";
+document.getElementById("statsProgressText").textContent=unique+" / "+dexTotal+" Pokémon collected — "+progress+"%";
 document.getElementById("statsProgressBar").style.width=progress+"%";
 if(document.getElementById("homeShiny"))document.getElementById("homeShiny").textContent=shinyCount;
 document.getElementById("statsShiny").textContent=shinyCount;
