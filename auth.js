@@ -77,6 +77,51 @@ function dexGoAccountMessage(message,isError=false){
   box.style.color=isError?"#991b1b":"#065f46";
 }
 
+function dexGoHydrateLocalCollectionForUser(userId){
+  if(!userId)return 0;
+  const accountKey="dexGoCollection_"+userId;
+  const sourceKeys=[accountKey,"dexGoCollection_recovery_"+userId,"dexGoCollection_guest","dexGoCollection"];
+  const sources=[];
+  sourceKeys.forEach(key=>{
+    try{
+      const raw=localStorage.getItem(key);
+      if(!raw)return;
+      const parsed=raw?(()=>{try{return JSON.parse(raw);}catch(error){return null;}})():null;
+      const collection=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.collection)?parsed.collection:[]);
+      if(collection.length)sources.push({key,collection});
+    }catch(error){
+      console.error("Dex Go local account hydration read error:",error);
+    }
+  });
+  const accountSource=sources.find(item=>item.key===accountKey);
+  const fallbackSources=sources.filter(item=>item.key!==accountKey);
+  if(accountSource&&accountSource.collection.length&&!fallbackSources.length)return accountSource.collection.length;
+  if(!sources.length)return 0;
+
+  const merged=[];
+  const seen=new Set();
+  sources.forEach(source=>source.collection.forEach(item=>{
+    if(!item||typeof item!=="object")return;
+    const key=dexGoCollectionRecordKey(item)||("raw:"+JSON.stringify(item));
+    if(seen.has(key))return;
+    seen.add(key);
+    merged.push(item);
+  }));
+  const normalized=dexGoEnsureCollectionRecordIds(merged);
+  if(!normalized.length)return 0;
+
+  // Account storage is the active source after sign-in. Hydrate it from the
+  // device/recovery copies before any cloud request can return an empty row.
+  if(dexGoSafeSetStorage(accountKey,JSON.stringify(normalized))){
+    if(typeof renderCollection==="function")renderCollection();
+    if(typeof updateStats==="function")updateStats();
+    if(typeof updatePokedex==="function")updatePokedex();
+    if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
+    return normalized.length;
+  }
+  return 0;
+}
+
 function dexGoSetAccountState(user){
   window.dexGoCurrentUserId=user?.id||null;
   const guest=document.getElementById("accountGuestView");
