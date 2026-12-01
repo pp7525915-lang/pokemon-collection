@@ -222,7 +222,40 @@ async function dexGoLoadCloudCollectionInternal(){
 
   if(error){
     console.error("Dex Go cloud load error:",error);
-    dexGoAccountMessage("Cloud sync could not be read. Your device collection was preserved and was not overwritten.",true);
+
+    // Cloud read failures must never hide a collection that is already on
+    // this device. RLS/session timing errors can make the cloud query fail
+    // even while the signed-in user's local collection is perfectly usable.
+    const localCandidates=localCollections
+      .filter(item=>Array.isArray(item.collection)&&item.collection.length>0)
+      .sort((a,b)=>{
+        const aPriority=a.key===accountStorageKey?0:a.key==="dexGoCollection_guest"?1:2;
+        const bPriority=b.key===accountStorageKey?0:b.key==="dexGoCollection_guest"?1:2;
+        return aPriority-bPriority;
+      });
+    const localCollection=localCandidates.length
+      ? localCandidates[0].collection
+      : [];
+
+    if(localCollection.length){
+      const normalizedLocal=dexGoEnsureCollectionRecordIds(localCollection);
+      const saved=dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalizedLocal));
+      if(saved){
+        if(typeof renderCollection==="function")renderCollection();
+        if(typeof updateStats==="function")updateStats();
+        if(typeof updatePokedex==="function")updatePokedex();
+        if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
+
+        // Queue a retry rather than blocking the UI on a temporary cloud/RLS
+        // failure. Local records remain visible immediately.
+        dexGoQueueCloudSync(normalizedLocal);
+        dexGoAccountMessage("Cloud load failed, but your "+normalizedLocal.length+" local Pokémon were restored and kept safe.",true);
+        dexGoRenderCloudSyncStatus("Cloud load failed. Local collection preserved.",true);
+        return;
+      }
+    }
+
+    dexGoAccountMessage("Cloud load failed and no local collection was available. Nothing was overwritten.",true);
     dexGoRenderCloudSyncStatus("Cloud load failed. Local data preserved.",true);
     return;
   }
