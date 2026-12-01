@@ -11,6 +11,33 @@ let dexGoCloudSyncInFlight = false;
 let dexGoCloudSyncQueued = null;
 let dexGoCloudLastSyncedAt = null;
 let dexGoCollectionVisibility = "private";
+let dexGoCloudLoadInFlight = null;
+let dexGoLastLoadedUserId = null;
+
+function dexGoSafeParseArray(raw,fallback=[]){
+  if(typeof raw!=="string"||!raw.trim())return Array.isArray(fallback)?fallback:[];
+  try{
+    const parsed=JSON.parse(raw);
+    return Array.isArray(parsed)?parsed:(Array.isArray(fallback)?fallback:[]);
+  }catch(error){
+    console.error("Dex Go invalid stored JSON:",error);
+    return Array.isArray(fallback)?fallback:[];
+  }
+}
+
+function dexGoEnsureCollectionRecordIds(collection){
+  if(!Array.isArray(collection))return [];
+  return collection.map(item=>{
+    if(!item||typeof item!=="object")return item;
+    if(item.id!=null&&String(item.id).trim())return item;
+    let id=null;
+    try{
+      if(window.crypto&&typeof window.crypto.randomUUID==="function")id=window.crypto.randomUUID();
+    }catch(error){}
+    if(!id)id="dexgo-"+Date.now()+"-"+Math.random().toString(36).slice(2,10);
+    return {...item,id};
+  });
+}
 
 function dexGoRenderCloudSyncStatus(message,isError=false){
   const status=document.getElementById("cloudSyncStatusText");
@@ -62,10 +89,11 @@ function dexGoIsSignedIn(){
 }
 
 async function dexGoWriteCloudCollection(collection){
-  if(!dexGoSupabase)return;
-  const {data:{session}}=await dexGoSupabase.auth.getSession();
+  if(!dexGoSupabase)return {ok:false,error:"Supabase is not initialized."};
+  const {data:{session},error:sessionError}=await dexGoSupabase.auth.getSession();
+  if(sessionError)return {ok:false,error:sessionError.message||"Could not read the current session."};
   const user=session?.user;
-  if(!user)return;
+  if(!user)return {ok:false,error:"No signed-in user."};
   const payload={
     user_id:user.id,
     collection:Array.isArray(collection)?collection:[],
@@ -79,10 +107,11 @@ async function dexGoWriteCloudCollection(collection){
     console.error("Dex Go cloud save error:",error);
     dexGoRenderCloudSyncStatus("Cloud sync failed. Your local collection is still safe.",true);
     dexGoAccountMessage("Cloud sync could not save your latest collection. Your local collection is still safe.",true);
-    return;
+    return {ok:false,error:error.message||"Cloud save failed."};
   }
   dexGoCloudLastSyncedAt=payload.updated_at;
   dexGoRenderCloudSyncStatus("Cloud sync is up to date.");
+  return {ok:true,data:payload};
 }
 
 function dexGoQueueCloudSync(collection){
@@ -103,7 +132,7 @@ function dexGoQueueCloudSync(collection){
   },500);
 }
 
-async function dexGoLoadCloudCollection(){
+async function dexGoLoadCloudCollectionInternal(){
   if(!dexGoSupabase)return;
   const {data:{session}}=await dexGoSupabase.auth.getSession();
   const user=session?.user;
@@ -123,7 +152,7 @@ async function dexGoLoadCloudCollection(){
       seenLocalKeys.add(key);
       const raw=localStorage.getItem(key);
       if(!raw)continue;
-      const parsed=JSON.parse(raw);
+      const parsed=dexGoSafeParseArray(raw,null);
       if(Array.isArray(parsed))localCollections.push({key,collection:parsed});
     }
   }catch(error){
@@ -146,7 +175,7 @@ async function dexGoLoadCloudCollection(){
   try{
     const recoveryRaw=localStorage.getItem(recoveryKey);
     if(recoveryRaw){
-      const recoveryParsed=JSON.parse(recoveryRaw);
+      const recoveryParsed=(()=>{try{return JSON.parse(recoveryRaw);}catch(error){console.error("Dex Go recovery snapshot JSON error:",error);return null;}})();
       if(Array.isArray(recoveryParsed?.collection)&&recoveryParsed.collection.length){
         localCollections.push({key:recoveryKey,collection:recoveryParsed.collection});
       }
@@ -176,7 +205,7 @@ async function dexGoLoadCloudCollection(){
     dexGoCloudLastSyncedAt=data.updated_at||null;
     dexGoRenderCloudSyncStatus("Cloud collection loaded.");
 
-    const cloudCollection=Array.isArray(data.collection)?data.collection:[];
+    const cloudCollection=dexGoEnsureCollectionRecordIds(Array.isArray(data.collection)?data.collection:[]);
     const merged=[];
     const seen=new Set();
 
@@ -209,8 +238,13 @@ async function dexGoLoadCloudCollection(){
     const needsMerge=merged.length!==cloudCollection.length;
 
     if(needsMerge){
-      localStorage.setItem(accountStorageKey,JSON.stringify(merged));
-      await dexGoWriteCloudCollection(merged);
+      const normalizedMerged=dexGoEnsureCollectionRecordIds(merged);
+      localStorage.setItem(accountStorageKey,JSON.stringify(normalizedMerged));
+      const writeResult=await dexGoWriteCloudCollection(normalizedMerged);
+      if(!writeResult.ok){
+        dexGoAccountMessage("Recovered device data locally, but cloud sync failed. Your local collection was not discarded.",true);
+        return;
+      }
       if(typeof renderCollection==="function")renderCollection();
       if(typeof updateStats==="function")updateStats();
       if(typeof updatePokedex==="function")updatePokedex();
@@ -218,7 +252,8 @@ async function dexGoLoadCloudCollection(){
       return;
     }
 
-    localStorage.setItem(accountStorageKey,JSON.stringify(cloudCollection));
+    const normalizedCloud=dexGoEnsureCollectionRecordIds(cloudCollection);
+    localStorage.setItem(accountStorageKey,JSON.stringify(normalizedCloud));
     if(typeof renderCollection==="function")renderCollection();
     if(typeof updateStats==="function")updateStats();
     if(typeof updatePokedex==="function")updatePokedex();
@@ -233,8 +268,13 @@ async function dexGoLoadCloudCollection(){
     ||[];
 
   if(localCollection.length){
-    localStorage.setItem(accountStorageKey,JSON.stringify(localCollection));
-    await dexGoWriteCloudCollection(localCollection);
+    const normalizedLocal=dexGoEnsureCollectionRecordIds(localCollection);
+    localStorage.setItem(accountStorageKey,JSON.stringify(normalizedLocal));
+    const writeResult=await dexGoWriteCloudCollection(normalizedLocal);
+    if(!writeResult.ok){
+      dexGoAccountMessage("Recovered "+normalizedLocal.length+" Pokémon locally, but cloud sync failed. Your local collection was not discarded.",true);
+      return;
+    }
     if(typeof renderCollection==="function")renderCollection();
     if(typeof updateStats==="function")updateStats();
     if(typeof updatePokedex==="function")updatePokedex();
@@ -245,6 +285,44 @@ async function dexGoLoadCloudCollection(){
   dexGoAccountMessage("No readable cloud collection was found. Your device data was preserved; nothing was overwritten.",true);
   dexGoRenderCloudSyncStatus("No cloud collection found. Local data preserved.",true);
 }
+async function dexGoLoadCloudCollection(){
+  if(!dexGoSupabase)return;
+  const {data:{session}}=await dexGoSupabase.auth.getSession();
+  const user=session?.user;
+  if(!user)return;
+  if(dexGoCloudLoadInFlight){
+    if(dexGoCloudLoadInFlight.userId===user.id)return dexGoCloudLoadInFlight.promise;
+  }
+  if(dexGoLastLoadedUserId===user.id)return;
+  const promise=dexGoLoadCloudCollectionInternal().finally(()=>{
+    if(dexGoCloudLoadInFlight&&dexGoCloudLoadInFlight.promise===promise)dexGoCloudLoadInFlight=null;
+  });
+  dexGoCloudLoadInFlight={userId:user.id,promise};
+  dexGoLastLoadedUserId=user.id;
+  return promise;
+}
+
+async function dexGoSyncNow(){
+  if(!dexGoSupabase||!dexGoIsSignedIn()){
+    dexGoAccountMessage("Sign in first to sync your collection.",true);
+    return;
+  }
+  clearTimeout(dexGoCloudSyncTimer);
+  dexGoCloudSyncQueued=null;
+  const current=dexGoSafeParseArray(localStorage.getItem(dexGoCollectionStorageKey()),[]);
+  const normalized=dexGoEnsureCollectionRecordIds(current);
+  localStorage.setItem(dexGoCollectionStorageKey(),JSON.stringify(normalized));
+  dexGoRenderCloudSyncStatus("Syncing your collection...");
+  const result=await dexGoWriteCloudCollection(normalized);
+  if(result.ok){
+    dexGoAccountMessage("Sync complete. "+normalized.length+" Pokémon saved to your account.");
+    dexGoRenderCloudSyncStatus("Cloud sync is up to date.");
+  }else{
+    dexGoAccountMessage("Sync failed. Your local collection is still safe.",true);
+    dexGoRenderCloudSyncStatus("Cloud sync failed. Local data preserved.",true);
+  }
+}
+
 async function dexGoSetCollectionVisibility(value){
   if(!dexGoIsSignedIn()){
     const select=document.getElementById("collectionVisibility");
@@ -256,7 +334,8 @@ async function dexGoSetCollectionVisibility(value){
   dexGoRenderVisibilityStatus();
   dexGoRenderCloudSyncStatus("Saving visibility setting...");
   try{
-    await dexGoWriteCloudCollection(typeof getCollection==="function"?getCollection():[]);
+    const writeResult=await dexGoWriteCloudCollection(typeof getCollection==="function"?getCollection():[]);
+    if(!writeResult.ok)throw new Error(writeResult.error||"Visibility save failed.");
     dexGoAccountMessage(dexGoCollectionVisibility==="public"?"Collection is now public.":"Collection is now private.");
   }catch(error){
     dexGoCollectionVisibility="private";
