@@ -2746,12 +2746,12 @@ const missing=document.getElementById("generationProgressMissing");
 const best=document.getElementById("generationProgressBest");
 const complete=document.getElementById("generationProgressComplete");
 if(owned)owned.textContent=ownedIds.size;
-const dexTotal=Array.isArray(pokemonList)&&pokemonList.length?pokemonList.length:1025;
 if(missing)missing.textContent=Math.max(0,dexTotal-ownedIds.size);
 if(best)best.textContent=bestGeneration||"—";
 if(complete)complete.textContent=completeRegions;
 }
 function openGenerationInPokedex(generation,status){
+const dexTotal=Array.isArray(pokemonList)&&pokemonList.length?pokemonList.length:1025;
 showSection("pokedex");
 const statusSelect=document.getElementById("pokedexStatusFilter");
 if(statusSelect)statusSelect.value=status;
