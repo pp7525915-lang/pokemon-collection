@@ -2109,8 +2109,18 @@ try{
 const parsed=JSON.parse(reader.result);
 const imported=Array.isArray(parsed)?parsed:parsed.collection;
 if(!Array.isArray(imported))throw new Error("Invalid backup format");
+const validImported=imported.filter(item=>{
+if(!item||typeof item!=="object")return false;
+const pokemonId=Number(item.pokemonId);
+return Number.isFinite(pokemonId)&&pokemonId>0&&(item.name||item.pokemonId);
+});
+if(validImported.length!==imported.length){
+const rejected=imported.length-validImported.length;
+if(!confirm("This backup contains "+rejected+" invalid record"+(rejected===1?"":"s")+". Import the "+validImported.length+" valid Pokémon records only?"))return;
+}
+if(!validImported.length)throw new Error("Backup contains no valid Pokémon records");
 if(!confirm("Import this backup and replace your current collection?"))return;
-saveCollection(imported);
+saveCollection(validImported);
 renderCollection();
 updatePokedex();
 updateStats();
@@ -2212,6 +2222,7 @@ const wasEditing=!!editingId;
 if(editingId){
 const index=collection.findIndex(item=>String(item.id)===String(editingId));
 if(index!==-1)collection[index]=pokemon;
+else collection.push(pokemon);
 editingId=null;
 }else collection.push(pokemon);
 saveCollection(collection);
