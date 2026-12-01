@@ -1950,7 +1950,7 @@ box.appendChild(row);
 }
 function dexGoAddActivity(text,icon="📌"){
 const key=dexGoActivityStorageKey();
-const items=JSON.parse(localStorage.getItem(key)||"[]");
+const items=(()=>{try{const parsed=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(parsed)?parsed:[];}catch(error){console.error("Dex Go activity log JSON error:",error);return [];}})();
 items.unshift({text:String(text),icon:String(icon||"📌"),timestamp:new Date().toISOString()});
 localStorage.setItem(key,JSON.stringify(items.slice(0,30)));
 dexGoRenderActivityLog();
@@ -4338,7 +4338,7 @@ applyPokemonData(list);
 savePokemonDataCache(list);
 setPokemonDataStatus("Updated","Pokémon data was refreshed successfully.");
 }catch(error){
-const cached=JSON.parse(localStorage.getItem(DEX_GO_POKEMON_DATA_CACHE)||"[]");
+const cached=(()=>{try{const parsed=JSON.parse(localStorage.getItem(DEX_GO_POKEMON_DATA_CACHE)||"[]");return Array.isArray(parsed)?parsed:[];}catch(error){console.error("Dex Go Pokémon cache JSON error:",error);return [];}})();
 if(cached.length){
 applyPokemonData(cached);
 setPokemonDataStatus("Offline cache","Live update failed, so Dex Go restored the last saved Pokémon data.");
