@@ -2051,10 +2051,20 @@ localStorage.setItem(guestKey,legacy);
 }
 function getCollection(){
 dexGoMigrateLegacyGuestCollection();
-return JSON.parse(localStorage.getItem(dexGoCollectionStorageKey())||"[]");
+const key=dexGoCollectionStorageKey();
+const raw=localStorage.getItem(key);
+const collection=typeof dexGoSafeParseArray==="function"
+  ? dexGoSafeParseArray(raw,[])
+  : (()=>{try{const parsed=JSON.parse(raw||"[]");return Array.isArray(parsed)?parsed:[];}catch(error){console.error("Dex Go collection JSON error:",error);return[];}})();
+return typeof dexGoEnsureCollectionRecordIds==="function"
+  ? dexGoEnsureCollectionRecordIds(collection)
+  : collection;
 }
 function saveCollection(collection,skipCloudSync=false){
-localStorage.setItem(dexGoCollectionStorageKey(),JSON.stringify(Array.isArray(collection)?collection:[]));
+const normalized=typeof dexGoEnsureCollectionRecordIds==="function"
+  ? dexGoEnsureCollectionRecordIds(Array.isArray(collection)?collection:[])
+  : (Array.isArray(collection)?collection:[]);
+localStorage.setItem(dexGoCollectionStorageKey(),JSON.stringify(normalized));
 if(!skipCloudSync&&typeof dexGoQueueCloudSync==="function")dexGoQueueCloudSync(collection);
 if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
 }
