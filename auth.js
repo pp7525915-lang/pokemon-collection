@@ -721,7 +721,7 @@ async function dexGoRestoreRecovery(){
   const accountStorageKey="dexGoCollection_"+userId;
   localStorage.setItem(accountStorageKey,JSON.stringify(merged));
 
-  await dexGoWriteCloudCollection(merged);
+  const writeResult=await dexGoWriteCloudCollection(merged);
 
   if(typeof renderCollection==="function")renderCollection();
   if(typeof updateStats==="function")updateStats();
@@ -730,8 +730,15 @@ async function dexGoRestoreRecovery(){
 
   const box=document.getElementById("accountRecoveryStatus");
   if(box){
-    box.textContent="Recovery restored "+merged.length+" unique Pokémon records to this account and synced them to the cloud.";
+    box.textContent=writeResult.ok
+      ? "Recovery restored "+merged.length+" unique Pokémon records to this account and synced them to the cloud."
+      : "Recovery restored "+merged.length+" unique Pokémon records on this device, but cloud sync failed.";
     box.style.display="block";
   }
-  dexGoAccountMessage("Recovered "+merged.length+" Pokémon records. My Pokémon and Pokédex have been refreshed.");
+  dexGoAccountMessage(
+    writeResult.ok
+      ? "Recovered "+merged.length+" Pokémon records. My Pokémon and Pokédex have been refreshed."
+      : "Recovered "+merged.length+" Pokémon records locally. Cloud sync failed, but your device collection is safe.",
+    !writeResult.ok
+  );
 }
