@@ -293,7 +293,14 @@ async function dexGoLoadCloudCollection(){
   if(dexGoCloudLoadInFlight){
     if(dexGoCloudLoadInFlight.userId===user.id)return dexGoCloudLoadInFlight.promise;
   }
-  if(dexGoLastLoadedUserId===user.id)return;
+  // Do not trust the loaded-user guard if the account collection is currently
+  // empty. A previous render/auth timing race can leave localStorage empty even
+  // though cloud/recovery data is available; in that case force one fresh load.
+  if(dexGoLastLoadedUserId===user.id){
+    const currentCollection=typeof getCollection==="function"?getCollection():[];
+    if(currentCollection.length>0)return;
+    dexGoLastLoadedUserId=null;
+  }
   const promise=dexGoLoadCloudCollectionInternal().then(result=>{
     dexGoLastLoadedUserId=user.id;
     return result;
@@ -456,6 +463,18 @@ async function dexGoInitAuth(){
   if(initialUser){
     await dexGoLoadCloudCollection();
     await dexGoAutoRecoverCollection();
+    // Account data must be visible immediately after opening the account.
+    // If an auth/storage timing race left the collection empty, retry the
+    // reconciliation without requiring the user to press a recovery button.
+    setTimeout(async()=>{
+      if(!dexGoIsSignedIn())return;
+      const current=typeof getCollection==="function"?getCollection():[];
+      if(current.length===0){
+        dexGoLastLoadedUserId=null;
+        await dexGoLoadCloudCollection();
+        await dexGoAutoRecoverCollection();
+      }
+    },250);
   }
   await dexGoLoadPublicCollection();
 
@@ -475,6 +494,12 @@ async function dexGoInitAuth(){
         setTimeout(async()=>{
           await dexGoLoadCloudCollection();
           await dexGoAutoRecoverCollection();
+          const current=typeof getCollection==="function"?getCollection():[];
+          if(current.length===0){
+            dexGoLastLoadedUserId=null;
+            await dexGoLoadCloudCollection();
+            await dexGoAutoRecoverCollection();
+          }
         },0);
       }
     }else{
