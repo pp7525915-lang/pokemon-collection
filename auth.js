@@ -455,7 +455,10 @@ async function dexGoInitAuth(){
   const initialUser=data.session?.user||null;
   dexGoSetAccountState(initialUser);
   dexGoRenderCloudSyncStatus(initialUser?"Cloud sync is ready.":"Sign in to enable cloud sync.");
-  if(initialUser)await dexGoLoadCloudCollection();
+  if(initialUser){
+    await dexGoLoadCloudCollection();
+    await dexGoAutoRecoverCollection();
+  }
   await dexGoLoadPublicCollection();
 
   // Keep the auth listener synchronous. Supabase recommends avoiding async work
@@ -471,7 +474,10 @@ async function dexGoInitAuth(){
       // Initial session loading is already handled above. Only reload the
       // collection when the signed-in user actually changes/authenticates again.
       if(_event==="SIGNED_IN"||_event==="USER_UPDATED"){
-        setTimeout(()=>dexGoLoadCloudCollection(),0);
+        setTimeout(async()=>{
+          await dexGoLoadCloudCollection();
+          await dexGoAutoRecoverCollection();
+        },0);
       }
     }else{
       dexGoLastLoadedUserId=null;
@@ -564,7 +570,7 @@ function dexGoReadRecoverySources(userId){
     seenKeys.add(key);
     try{
       const raw=localStorage.getItem(key);
-      const parsed=raw?JSON.parse(raw):null;
+      const parsed=raw?(()=>{try{return JSON.parse(raw);}catch(error){return null;}})():null;
       const collection=Array.isArray(parsed)
         ? parsed
         : (Array.isArray(parsed?.collection)?parsed.collection:[]);
@@ -574,6 +580,51 @@ function dexGoReadRecoverySources(userId){
     }
   });
   return sources;
+}
+
+async function dexGoAutoRecoverCollection(){
+  if(!dexGoIsSignedIn())return false;
+  const userId=window.dexGoCurrentUserId;
+  const recoveryKey="dexGoCollection_recovery_"+userId;
+  let recovery=[];
+  try{
+    const raw=localStorage.getItem(recoveryKey);
+    const parsed=raw?JSON.parse(raw):null;
+    recovery=Array.isArray(parsed?.collection)?parsed.collection:[];
+  }catch(error){
+    console.error("Dex Go automatic recovery snapshot error:",error);
+  }
+  if(!recovery.length)return false;
+
+  const current=typeof getCollection==="function"?getCollection():[];
+  if(current.length>=recovery.length)return false;
+
+  const merged=[];
+  const seen=new Set();
+  const add=item=>{
+    if(!item||typeof item!=="object")return;
+    const key=dexGoRecoveryRecordKey(item)||("raw:"+JSON.stringify(item));
+    if(seen.has(key))return;
+    seen.add(key);
+    merged.push(item);
+  };
+  current.forEach(add);
+  recovery.forEach(add);
+
+  if(merged.length<=current.length)return false;
+  const normalized=dexGoEnsureCollectionRecordIds(merged);
+  localStorage.setItem("dexGoCollection_"+userId,JSON.stringify(normalized));
+  const writeResult=await dexGoWriteCloudCollection(normalized);
+  if(!writeResult.ok){
+    dexGoAccountMessage("Recovered "+normalized.length+" Pokémon on this device. Cloud sync will retry.",true);
+  }else{
+    dexGoAccountMessage("Automatically recovered "+normalized.length+" Pokémon from your protected backup.");
+  }
+  if(typeof renderCollection==="function")renderCollection();
+  if(typeof updateStats==="function")updateStats();
+  if(typeof updatePokedex==="function")updatePokedex();
+  if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
+  return true;
 }
 
 async function dexGoInspectRecovery(){

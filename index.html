@@ -803,7 +803,7 @@ main{max-width:1200px;padding:20px}
 </div>
 <div class="collection-status-grid">
 <div class="collection-status-card"><strong id="collectionStatusOwned">0</strong><span>Species Owned</span></div>
-<div class="collection-status-card"><strong id="collectionStatusMissing">1025</strong><span>Species Missing</span></div>
+<div class="collection-status-card"><strong id="collectionStatusMissing">0</strong><span>Species Missing</span></div>
 <div class="collection-status-card"><strong id="collectionStatusRecords">0</strong><span>Total Records</span></div>
 <div class="collection-status-card"><strong id="collectionStatusDuplicates">0</strong><span>Duplicate Species</span></div>
 </div><div class="pokedex-tools">
@@ -1881,7 +1881,7 @@ const DEX_GO_NEWS=[
 {id:"gender-tracking",date:"2026-11-30",title:"Gender tracking added",text:"My Pokémon now supports Male, Female, Genderless, and Unknown gender values with filtering and advanced search."}
 ];
 function dexGoNewsReadKey(){return "dexGoNewsRead_"+(window.dexGoCurrentUserId||"guest");}
-function dexGoGetReadNews(){try{const value=JSON.parse(localStorage.getItem(dexGoNewsReadKey())||"[]");return Array.isArray(value)?value:[];}catch(error){return [];}}
+function dexGoGetReadNews(){try{const value=(()=>{try{return JSON.parse(localStorage.getItem(dexGoNewsReadKey())||"[]");}catch(error){return [];}})();return Array.isArray(value)?value:[];}catch(error){return [];}}
 function dexGoRenderNews(){
 const box=document.getElementById("newsList"); if(!box)return;
 const read=dexGoGetReadNews(); box.replaceChildren();
@@ -1923,7 +1923,7 @@ return userId==="guest"?"dexGoActivityLog":"dexGoActivityLog_"+userId;
 function dexGoRenderActivityLog(){
 const box=document.getElementById("homeActivityLog");
 if(!box)return;
-const items=JSON.parse(localStorage.getItem(dexGoActivityStorageKey())||"[]");
+const items=(()=>{try{return JSON.parse(localStorage.getItem(dexGoActivityStorageKey())||"[]");}catch(error){return [];}})();
 box.replaceChildren();
 if(!items.length){
 const empty=document.createElement("div");
@@ -1950,7 +1950,7 @@ box.appendChild(row);
 }
 function dexGoAddActivity(text,icon="📌"){
 const key=dexGoActivityStorageKey();
-const items=JSON.parse(localStorage.getItem(key)||"[]");
+const items=(()=>{try{const parsed=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(parsed)?parsed:[];}catch(error){console.error("Dex Go activity log JSON error:",error);return [];}})();
 items.unshift({text:String(text),icon:String(icon||"📌"),timestamp:new Date().toISOString()});
 localStorage.setItem(key,JSON.stringify(items.slice(0,30)));
 dexGoRenderActivityLog();
@@ -2570,7 +2570,7 @@ if(pokemon.variant&&pokemon.variant!=="Normal")badges.push('<span class="home-fe
 else if(pokemon.form&&pokemon.form!=="Normal")badges.push('<span class="home-featured-badge">'+pokemon.form+'</span>');
 card.innerHTML='<img data-preferred-artwork="true" src="'+displayImage+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-featured-number">#'+String(pokemon.pokemonId).padStart(3,"0")+'</div><h3>'+formatPokemonName(pokemon.name)+'</h3><div class="home-featured-meta"><span class="home-featured-badge">CP '+(pokemon.cp||0)+'</span><span class="home-featured-badge">'+stars+'</span>'+badges.join("")+'</div>';
 getPreferredPokemonArtwork(pokemon).then(url=>{const artwork=card.querySelector("[data-preferred-artwork]");if(url&&artwork)artwork.src=url;});
-card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[3]);
+card.onclick=()=>showSection("collection");
 card.style.cursor="pointer";
 grid.appendChild(card);
 });
@@ -2597,7 +2597,7 @@ const stars=getAppraisalStars(pokemon.attackIV,pokemon.defenseIV,pokemon.stamina
 const specialBadge=pokemon.shiny?"✨ Shiny":pokemon.lucky?"🍀 Lucky":pokemon.variant&&pokemon.variant!=="Normal"?pokemon.variant:pokemon.form&&pokemon.form!=="Normal"?pokemon.form:pokemon.costume?"👕 Costume":pokemon.event?"🎉 Event":pokemon.background?"🖼️ Background":pokemon.photo?"📸 Photo":"";
 card.innerHTML='<span class="home-insight-icon">'+icon+'</span><img data-preferred-artwork="true" src="'+(pokemon.photo||getPokemonArtwork(pokemon))+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-insight-label">'+label+'</div><div class="home-insight-name">#'+String(pokemon.pokemonId).padStart(3,"0")+' '+formatPokemonName(pokemon.name)+'</div><div class="home-insight-meta">CP '+(pokemon.cp||0)+' • IV '+calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)+'% '+(stars||"0★")+(specialBadge?" • "+specialBadge:"")+'</div>';
 getPreferredPokemonArtwork(pokemon).then(url=>{const artwork=card.querySelector("[data-preferred-artwork]");if(url&&artwork)artwork.src=url;});
-card.onclick=()=>showSection("collection",document.querySelectorAll("nav button")[3]);
+card.onclick=()=>showSection("collection");
 box.appendChild(card);
 });
 }
@@ -2719,12 +2719,13 @@ const missing=document.getElementById("generationProgressMissing");
 const best=document.getElementById("generationProgressBest");
 const complete=document.getElementById("generationProgressComplete");
 if(owned)owned.textContent=ownedIds.size;
-if(missing)missing.textContent=1025-ownedIds.size;
+const dexTotal=Array.isArray(pokemonList)&&pokemonList.length?pokemonList.length:1025;
+if(missing)missing.textContent=Math.max(0,dexTotal-ownedIds.size);
 if(best)best.textContent=bestGeneration||"—";
 if(complete)complete.textContent=completeRegions;
 }
 function openGenerationInPokedex(generation,status){
-showSection("pokedex",document.querySelectorAll("nav button")[3]);
+showSection("pokedex");
 const statusSelect=document.getElementById("pokedexStatusFilter");
 if(statusSelect)statusSelect.value=status;
 const search=document.getElementById("pokedexSearch");
@@ -4337,7 +4338,7 @@ applyPokemonData(list);
 savePokemonDataCache(list);
 setPokemonDataStatus("Updated","Pokémon data was refreshed successfully.");
 }catch(error){
-const cached=JSON.parse(localStorage.getItem(DEX_GO_POKEMON_DATA_CACHE)||"[]");
+const cached=(()=>{try{const parsed=JSON.parse(localStorage.getItem(DEX_GO_POKEMON_DATA_CACHE)||"[]");return Array.isArray(parsed)?parsed:[];}catch(error){console.error("Dex Go Pokémon cache JSON error:",error);return [];}})();
 if(cached.length){
 applyPokemonData(cached);
 setPokemonDataStatus("Offline cache","Live update failed, so Dex Go restored the last saved Pokémon data.");
