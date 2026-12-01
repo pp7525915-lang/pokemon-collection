@@ -375,12 +375,21 @@ async function dexGoInitAuth(){
   if(initialUser)await dexGoLoadCloudCollection();
   await dexGoLoadPublicCollection();
 
-  dexGoSupabase.auth.onAuthStateChange(async(_event,session)=>{
+  // Keep the auth listener synchronous. Supabase recommends avoiding async work
+  // directly inside onAuthStateChange because it can deadlock other auth calls.
+  // Also, TOKEN_REFRESHED happens during normal session maintenance and must not
+  // reload the collection from an older cloud snapshot.
+  dexGoSupabase.auth.onAuthStateChange((_event,session)=>{
     const user=session?.user||null;
     dexGoSetAccountState(user);
     dexGoRenderCloudSyncStatus(user?"Cloud sync is ready.":"Sign in to enable cloud sync.");
+
     if(user){
-      await dexGoLoadCloudCollection();
+      // Initial session loading is already handled above. Only reload the
+      // collection when the signed-in user actually changes/authenticates again.
+      if(_event==="SIGNED_IN"||_event==="USER_UPDATED"){
+        setTimeout(()=>dexGoLoadCloudCollection(),0);
+      }
     }else{
       clearTimeout(dexGoCloudSyncTimer);
       dexGoCloudSyncQueued=null;
