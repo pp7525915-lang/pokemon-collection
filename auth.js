@@ -116,7 +116,9 @@ async function dexGoWriteCloudCollection(collection){
 
 function dexGoQueueCloudSync(collection){
   if(!dexGoIsSignedIn())return;
-  dexGoCloudSyncQueued=Array.isArray(collection)?JSON.parse(JSON.stringify(collection)):[];
+  dexGoCloudSyncQueued=Array.isArray(collection)
+    ? dexGoEnsureCollectionRecordIds(collection).map(item=>({...item}))
+    : [];
   clearTimeout(dexGoCloudSyncTimer);
   dexGoCloudSyncTimer=setTimeout(async()=>{
     if(dexGoCloudSyncInFlight)return;
@@ -294,11 +296,13 @@ async function dexGoLoadCloudCollection(){
     if(dexGoCloudLoadInFlight.userId===user.id)return dexGoCloudLoadInFlight.promise;
   }
   if(dexGoLastLoadedUserId===user.id)return;
-  const promise=dexGoLoadCloudCollectionInternal().finally(()=>{
+  const promise=dexGoLoadCloudCollectionInternal().then(result=>{
+    dexGoLastLoadedUserId=user.id;
+    return result;
+  }).finally(()=>{
     if(dexGoCloudLoadInFlight&&dexGoCloudLoadInFlight.promise===promise)dexGoCloudLoadInFlight=null;
   });
   dexGoCloudLoadInFlight={userId:user.id,promise};
-  dexGoLastLoadedUserId=user.id;
   return promise;
 }
 
@@ -470,6 +474,8 @@ async function dexGoInitAuth(){
         setTimeout(()=>dexGoLoadCloudCollection(),0);
       }
     }else{
+      dexGoLastLoadedUserId=null;
+      dexGoCloudLoadInFlight=null;
       clearTimeout(dexGoCloudSyncTimer);
       dexGoCloudSyncQueued=null;
       if(typeof getCollection==="function"){
