@@ -142,15 +142,32 @@ async function dexGoLoadCloudCollectionInternal(){
 
   const accountStorageKey="dexGoCollection_"+user.id;
 
-  // Preserve every known device collection before touching cloud state.
-  // This gives us a recovery path if an older/empty cloud snapshot is loaded.
+  const recoveryKey="dexGoCollection_recovery_"+user.id;
   const localCollections=[];
   const seenLocalKeys=new Set();
+
+  // Read the protected snapshot BEFORE creating/updating any new backup.
+  // A bad/empty account key must never overwrite the last known-good recovery copy.
+  let protectedRecovery=[];
+  try{
+    const recoveryRaw=localStorage.getItem(recoveryKey);
+    const recoveryParsed=recoveryRaw?(()=>{try{return JSON.parse(recoveryRaw);}catch(error){return null;}})():null;
+    if(Array.isArray(recoveryParsed?.collection))protectedRecovery=recoveryParsed.collection;
+  }catch(error){
+    console.error("Dex Go protected recovery read error:",error);
+  }
+
+  // Only use this account's local copy plus the legacy/guest migration sources.
+  // Never merge another signed-in user's account key into this account.
+  const allowedLocalKeys=new Set([
+    accountStorageKey,
+    "dexGoCollection_guest",
+    "dexGoCollection"
+  ]);
   try{
     for(let i=0;i<localStorage.length;i++){
       const key=localStorage.key(i);
-      if(!key||(!key.startsWith("dexGoCollection_")&&key!=="dexGoCollection"))continue;
-      if(seenLocalKeys.has(key))continue;
+      if(!key||!allowedLocalKeys.has(key)||seenLocalKeys.has(key))continue;
       seenLocalKeys.add(key);
       const raw=localStorage.getItem(key);
       if(!raw)continue;
@@ -161,29 +178,23 @@ async function dexGoLoadCloudCollectionInternal(){
     console.error("Dex Go local collection recovery scan error:",error);
   }
 
-  const localBackup=localCollections.reduce((all,item)=>all.concat(item.collection),[]);
-  if(localBackup.length){
-    const recoveryKey="dexGoCollection_recovery_"+user.id;
+  // Keep the larger trusted snapshot. Never replace a larger recovery copy with
+  // an empty/partial account collection during sign-in.
+  const currentLocal=localCollections.reduce((all,item)=>all.concat(item.collection),[]);
+  const snapshotCandidate=dexGoEnsureCollectionRecordIds(
+    currentLocal.length>=protectedRecovery.length?currentLocal:protectedRecovery
+  );
+  if(snapshotCandidate.length){
     localStorage.setItem(recoveryKey,JSON.stringify({
       savedAt:new Date().toISOString(),
-      collection:localBackup
+      collection:snapshotCandidate
     }));
+    if(protectedRecovery.length<snapshotCandidate.length)protectedRecovery=snapshotCandidate;
   }
 
-  // Also recover the protected snapshot created during the previous account-load
-  // attempt. It is intentionally stored outside the normal account collection key
-  // so a bad cloud response cannot erase the last known device copy.
-  const recoveryKey="dexGoCollection_recovery_"+user.id;
-  try{
-    const recoveryRaw=localStorage.getItem(recoveryKey);
-    if(recoveryRaw){
-      const recoveryParsed=(()=>{try{return JSON.parse(recoveryRaw);}catch(error){console.error("Dex Go recovery snapshot JSON error:",error);return null;}})();
-      if(Array.isArray(recoveryParsed?.collection)&&recoveryParsed.collection.length){
-        localCollections.push({key:recoveryKey,collection:recoveryParsed.collection});
-      }
-    }
-  }catch(error){
-    console.error("Dex Go recovery snapshot read error:",error);
+  // Include the protected snapshot as a recovery source.
+  if(protectedRecovery.length){
+    localCollections.push({key:recoveryKey,collection:protectedRecovery});
   }
 
   const {data,error}=await dexGoSupabase
@@ -211,20 +222,7 @@ async function dexGoLoadCloudCollectionInternal(){
     const merged=[];
     const seen=new Set();
 
-    // Merge by a stable logical record identity instead of the whole JSON blob.
-    // Metadata changes (CP/IV/date/form/etc.) should not create duplicate records.
-    const recordKey=item=>{
-      if(!item||typeof item!=="object")return null;
-      if(item.id!=null&&String(item.id).trim())return "id:"+String(item.id);
-      const pokemonId=Number(item.pokemonId);
-      const name=String(item.name||"").trim().toLowerCase();
-      const form=String(item.form||item.variant||"").trim().toLowerCase();
-      const costume=String(item.costume||"").trim().toLowerCase();
-      const caughtDate=String(item.caughtDate||"").trim();
-      const cp=item.cp!=null?String(item.cp):"";
-      const iv=item.ivPercent!=null?String(item.ivPercent):"";
-      return ["p",Number.isFinite(pokemonId)?pokemonId:name,form,costume,caughtDate,cp,iv].join("|");
-    };
+    const recordKey=item=>dexGoCollectionRecordKey(item);
 
     [...cloudCollection,...localCollections.flatMap(item=>item.collection)].forEach(item=>{
       if(!item||typeof item!=="object")return;
@@ -543,9 +541,11 @@ async function dexGoResetPassword(){
 window.addEventListener("load",dexGoInitAuth);
 
 
-function dexGoRecoveryRecordKey(item){
+function dexGoCollectionRecordKey(item){
   if(!item||typeof item!=="object")return null;
-  if(item.id!=null&&String(item.id).trim())return "id:"+String(item.id);
+  // Generated local record IDs are not portable across cloud/recovery copies.
+  // Use the Pokémon record fields for reconciliation so the same catch is not
+  // duplicated just because it received a different UUID on another copy.
   const pokemonId=Number(item.pokemonId);
   const name=String(item.name||"").trim().toLowerCase();
   const form=String(item.form||item.variant||"").trim().toLowerCase();
@@ -553,7 +553,16 @@ function dexGoRecoveryRecordKey(item){
   const caughtDate=String(item.caughtDate||"").trim();
   const cp=item.cp!=null?String(item.cp):"";
   const iv=item.ivPercent!=null?String(item.ivPercent):"";
-  return ["p",Number.isFinite(pokemonId)?pokemonId:name,form,costume,caughtDate,cp,iv].join("|");
+  const shiny=item.shiny?"1":"0";
+  const lucky=item.lucky?"1":"0";
+  const shadow=item.shadow?"1":"0";
+  const purified=item.purified?"1":"0";
+  const gender=String(item.gender||"").trim().toLowerCase();
+  return ["p",Number.isFinite(pokemonId)?pokemonId:name,form,costume,caughtDate,cp,iv,shiny,lucky,shadow,purified,gender].join("|");
+}
+
+function dexGoRecoveryRecordKey(item){
+  return dexGoCollectionRecordKey(item);
 }
 
 function dexGoReadRecoverySources(userId){
@@ -589,7 +598,7 @@ async function dexGoAutoRecoverCollection(){
   let recovery=[];
   try{
     const raw=localStorage.getItem(recoveryKey);
-    const parsed=raw?JSON.parse(raw):null;
+    const parsed=raw?(()=>{try{return JSON.parse(raw);}catch(error){return null;}})():null;
     recovery=Array.isArray(parsed?.collection)?parsed.collection:[];
   }catch(error){
     console.error("Dex Go automatic recovery snapshot error:",error);
@@ -597,28 +606,25 @@ async function dexGoAutoRecoverCollection(){
   if(!recovery.length)return false;
 
   const current=typeof getCollection==="function"?getCollection():[];
-  if(current.length>=recovery.length)return false;
-
-  const merged=[];
   const seen=new Set();
-  const add=item=>{
-    if(!item||typeof item!=="object")return;
-    const key=dexGoRecoveryRecordKey(item)||("raw:"+JSON.stringify(item));
-    if(seen.has(key))return;
+  current.forEach(item=>{
+    const key=dexGoCollectionRecordKey(item)||("raw:"+JSON.stringify(item));
     seen.add(key);
-    merged.push(item);
-  };
-  current.forEach(add);
-  recovery.forEach(add);
+  });
 
-  if(merged.length<=current.length)return false;
-  const normalized=dexGoEnsureCollectionRecordIds(merged);
+  const missing=recovery.filter(item=>{
+    const key=dexGoCollectionRecordKey(item)||("raw:"+JSON.stringify(item));
+    return !seen.has(key);
+  });
+  if(!missing.length)return false;
+
+  const normalized=dexGoEnsureCollectionRecordIds([...current,...missing]);
   localStorage.setItem("dexGoCollection_"+userId,JSON.stringify(normalized));
   const writeResult=await dexGoWriteCloudCollection(normalized);
   if(!writeResult.ok){
-    dexGoAccountMessage("Recovered "+normalized.length+" Pokémon on this device. Cloud sync will retry.",true);
+    dexGoAccountMessage("Recovered "+missing.length+" missing Pokémon on this device. Cloud sync will retry.",true);
   }else{
-    dexGoAccountMessage("Automatically recovered "+normalized.length+" Pokémon from your protected backup.");
+    dexGoAccountMessage("Automatically recovered "+missing.length+" missing Pokémon from your protected backup.");
   }
   if(typeof renderCollection==="function")renderCollection();
   if(typeof updateStats==="function")updateStats();
