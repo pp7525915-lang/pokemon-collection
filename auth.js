@@ -755,16 +755,45 @@ async function dexGoRestoreRecovery(){
     });
   });
 
+  // If the device snapshot is unavailable, try the account cloud row directly.
+  // Recovery should not depend on the user pressing Check Missing Pokémon first.
   if(!merged.length){
-    dexGoAccountMessage("No recoverable Pokémon were found on this device. Nothing was changed.",true);
+    try{
+      const {data,error}=await dexGoSupabase
+        .from("user_collections")
+        .select("collection")
+        .eq("user_id",userId)
+        .maybeSingle();
+      if(!error&&Array.isArray(data?.collection)){
+        data.collection.forEach(item=>{
+          if(!item||typeof item!=="object")return;
+          const key=dexGoRecoveryRecordKey(item)||("raw:"+JSON.stringify(item));
+          if(seen.has(key))return;
+          seen.add(key);
+          merged.push(item);
+        });
+      }
+    }catch(error){
+      console.error("Dex Go cloud recovery read error:",error);
+    }
+  }
+
+  if(!merged.length){
+    dexGoAccountMessage("No recoverable Pokémon were found on this device or account. Nothing was changed.",true);
     return;
   }
 
   const accountStorageKey="dexGoCollection_"+userId;
-  dexGoSafeSetStorage(accountStorageKey,JSON.stringify(merged));
+  const normalized=dexGoEnsureCollectionRecordIds(merged);
+  const saved=dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalized));
+  if(!saved){
+    dexGoAccountMessage("Recovery found "+normalized.length+" Pokémon, but the device could not save them. Your existing data was not overwritten.",true);
+    return;
+  }
 
-  const writeResult=await dexGoWriteCloudCollection(merged);
+  const writeResult=await dexGoWriteCloudCollection(normalized);
 
+  dexGoLastLoadedUserId=userId;
   if(typeof renderCollection==="function")renderCollection();
   if(typeof updateStats==="function")updateStats();
   if(typeof updatePokedex==="function")updatePokedex();
@@ -773,14 +802,14 @@ async function dexGoRestoreRecovery(){
   const box=document.getElementById("accountRecoveryStatus");
   if(box){
     box.textContent=writeResult.ok
-      ? "Recovery restored "+merged.length+" unique Pokémon records to this account and synced them to the cloud."
-      : "Recovery restored "+merged.length+" unique Pokémon records on this device, but cloud sync failed.";
+      ? "Recovery restored "+normalized.length+" unique Pokémon records to this account and synced them to the cloud."
+      : "Recovery restored "+normalized.length+" unique Pokémon records on this device, but cloud sync failed.";
     box.style.display="block";
   }
   dexGoAccountMessage(
     writeResult.ok
-      ? "Recovered "+merged.length+" Pokémon records. My Pokémon and Pokédex have been refreshed."
-      : "Recovered "+merged.length+" Pokémon records locally. Cloud sync failed, but your device collection is safe.",
+      ? "Recovered "+normalized.length+" Pokémon records. My Pokémon and Pokédex have been refreshed."
+      : "Recovered "+normalized.length+" Pokémon records locally. Cloud sync failed, but your device collection is safe.",
     !writeResult.ok
   );
 }
