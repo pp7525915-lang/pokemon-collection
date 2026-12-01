@@ -2576,9 +2576,9 @@ const stars=getAppraisalStars(pokemon.attackIV,pokemon.defenseIV,pokemon.stamina
 const badges=[];
 if(pokemon.shiny)badges.push('<span class="home-featured-badge shiny">✨ Shiny</span>');
 if(pokemon.lucky)badges.push('<span class="home-featured-badge lucky">🍀 Lucky</span>');
-if(pokemon.variant&&pokemon.variant!=="Normal")badges.push('<span class="home-featured-badge">'+pokemon.variant+'</span>');
-else if(pokemon.form&&pokemon.form!=="Normal")badges.push('<span class="home-featured-badge">'+pokemon.form+'</span>');
-card.innerHTML='<img data-preferred-artwork="true" src="'+displayImage+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-featured-number">#'+String(pokemon.pokemonId).padStart(3,"0")+'</div><h3>'+formatPokemonName(pokemon.name)+'</h3><div class="home-featured-meta"><span class="home-featured-badge">CP '+(pokemon.cp||0)+'</span><span class="home-featured-badge">'+stars+'</span>'+badges.join("")+'</div>';
+if(pokemon.variant&&pokemon.variant!=="Normal")badges.push('<span class="home-featured-badge">'+escapeHtml(pokemon.variant)+'</span>');
+else if(pokemon.form&&pokemon.form!=="Normal")badges.push('<span class="home-featured-badge">'+escapeHtml(pokemon.form)+'</span>');
+card.innerHTML='<img data-preferred-artwork="true" src="'+escapeHtml(displayImage)+'" alt="'+escapeHtml(formatPokemonName(pokemon.name))+'" loading="lazy"><div class="home-featured-number">#'+String(pokemon.pokemonId).padStart(3,"0")+'</div><h3>'+escapeHtml(formatPokemonName(pokemon.name))+'</h3><div class="home-featured-meta"><span class="home-featured-badge">CP '+(pokemon.cp||0)+'</span><span class="home-featured-badge">'+stars+'</span>'+badges.join("")+'</div>';
 getPreferredPokemonArtwork(pokemon).then(url=>{const artwork=card.querySelector("[data-preferred-artwork]");if(url&&artwork)artwork.src=url;});
 card.onclick=()=>showSection("collection");
 card.style.cursor="pointer";
@@ -2605,7 +2605,7 @@ card.className="home-insight-card";
 if(!pokemon){card.innerHTML='<span class="home-insight-icon">'+icon+'</span><strong>'+label+'</strong><div class="home-insight-meta">None yet</div>';box.appendChild(card);return;}
 const stars=getAppraisalStars(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
 const specialBadge=pokemon.shiny?"✨ Shiny":pokemon.lucky?"🍀 Lucky":pokemon.variant&&pokemon.variant!=="Normal"?pokemon.variant:pokemon.form&&pokemon.form!=="Normal"?pokemon.form:pokemon.costume?"👕 Costume":pokemon.event?"🎉 Event":pokemon.background?"🖼️ Background":pokemon.photo?"📸 Photo":"";
-card.innerHTML='<span class="home-insight-icon">'+icon+'</span><img data-preferred-artwork="true" src="'+(pokemon.photo||getPokemonArtwork(pokemon))+'" alt="'+formatPokemonName(pokemon.name)+'" loading="lazy"><div class="home-insight-label">'+label+'</div><div class="home-insight-name">#'+String(pokemon.pokemonId).padStart(3,"0")+' '+formatPokemonName(pokemon.name)+'</div><div class="home-insight-meta">CP '+(pokemon.cp||0)+' • IV '+calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)+'% '+(stars||"0★")+(specialBadge?" • "+specialBadge:"")+'</div>';
+card.innerHTML='<span class="home-insight-icon">'+escapeHtml(icon)+'</span><img data-preferred-artwork="true" src="'+escapeHtml(pokemon.photo||getPokemonArtwork(pokemon))+'" alt="'+escapeHtml(formatPokemonName(pokemon.name))+'" loading="lazy"><div class="home-insight-label">'+escapeHtml(label)+'</div><div class="home-insight-name">#'+String(pokemon.pokemonId).padStart(3,"0")+' '+escapeHtml(formatPokemonName(pokemon.name))+'</div><div class="home-insight-meta">CP '+escapeHtml(pokemon.cp||0)+' • IV '+calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV)+'% '+escapeHtml(stars||"0★")+(specialBadge?" • "+escapeHtml(specialBadge):"")+'</div>';
 getPreferredPokemonArtwork(pokemon).then(url=>{const artwork=card.querySelector("[data-preferred-artwork]");if(url&&artwork)artwork.src=url;});
 card.onclick=()=>showSection("collection");
 box.appendChild(card);
