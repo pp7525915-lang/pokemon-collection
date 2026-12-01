@@ -35,6 +35,7 @@ body.dark .home-hero{box-shadow:0 8px 24px rgba(0,0,0,.35)}
 body.dark .message{background:#052e16;color:#bbf7d0}
 
 /* Account */
+.account-visibility-note{margin-top:8px;padding:9px 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface-soft);font-size:12px;color:var(--muted)}
 .account-sync-status{margin-top:8px;padding:9px 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface-soft);font-size:12px;color:var(--muted)}
 .account-header{display:flex;align-items:center;justify-content:space-between;gap:16px}.account-header h2{margin:3px 0}.account-header p{margin:0;color:var(--muted);font-size:14px}.account-avatar{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--surface-soft);border:1px solid var(--border);font-size:25px}.account-benefits{display:grid;gap:10px;margin:16px 0}.account-benefits>div{padding:13px;border:1px solid var(--border);border-radius:13px;background:var(--surface-soft)}.account-benefits strong{display:block}.account-benefits span{display:block;color:var(--muted);font-size:13px;margin-top:3px}.account-form{max-width:520px}.account-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.account-actions .primary-btn,.account-actions .secondary-btn{margin-top:10px}.account-link-btn{border:0;background:transparent;color:var(--primary);font-weight:bold;padding:10px 0;display:block;margin:auto}.account-user-card{display:grid;gap:10px}.account-user-card strong{display:block;font-size:17px}.account-user-card span{display:block;color:var(--muted);font-size:12px;margin-top:4px;word-break:break-all} .account-user-card .secondary-btn{margin-top:4px}@media(max-width:500px){.account-actions{grid-template-columns:1fr}.account-header{align-items:flex-start}}
 .pokemon-photo-card{display:grid;gap:8px}.pokemon-photo-tools{display:flex;gap:8px;flex-wrap:wrap}.pokemon-photo-preview{min-height:96px;border:1px dashed var(--border);border-radius:14px;background:var(--surface-soft);display:grid;place-items:center;padding:8px}.pokemon-photo-preview img{max-width:180px;max-height:180px;width:auto;height:auto;object-fit:contain;border-radius:12px}.pokemon-photo-empty{font-size:12px;color:var(--muted);text-align:center}.pokemon-photo-help{font-size:11px;color:var(--muted)}
@@ -523,9 +524,14 @@ main{max-width:1200px;padding:20px}
 <div class="collection-sharing-card">
 <div class="account-benefits"><div><strong>🔗 Collection Sharing</strong><span>Create a read-only link containing your current collection.</span></div><div><strong>🔒 Private by default</strong><span>Your collection stays local unless you choose to create a share link.</span></div></div>
 <div class="account-form">
-<label for="collectionVisibility">Sharing</label>
-<select id="collectionVisibility"><option value="private">🔒 Private</option><option value="public">🔗 Shareable Link</option></select>
-<button class="primary-btn" type="button" onclick="dexGoCreateCollectionShare()">🔗 Create Share Link</button>
+<label for="collectionVisibility">Collection Visibility</label>
+<select id="collectionVisibility" onchange="dexGoSetCollectionVisibility(this.value)">
+<option value="private">🔒 Private</option>
+<option value="public">🌐 Public</option>
+</select>
+<button class="primary-btn" type="button" onclick="dexGoCreatePublicCollectionLink()">🌐 Create Public Link</button>
+<button class="secondary-btn" type="button" onclick="dexGoCreateCollectionShare()">🔗 Create Snapshot Share Link</button>
+<div id="collectionVisibilityStatus" class="account-visibility-note">🔒 Private: your collection is not publicly readable.</div>
 <div id="collectionShareMessage" class="message" role="status" aria-live="polite"></div>
 </div>
 </div>

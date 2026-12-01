@@ -10,6 +10,7 @@ let dexGoCloudSyncTimer = null;
 let dexGoCloudSyncInFlight = false;
 let dexGoCloudSyncQueued = null;
 let dexGoCloudLastSyncedAt = null;
+let dexGoCollectionVisibility = "private";
 
 function dexGoRenderCloudSyncStatus(message,isError=false){
   const status=document.getElementById("cloudSyncStatusText");
@@ -68,6 +69,7 @@ async function dexGoWriteCloudCollection(collection){
   const payload={
     user_id:user.id,
     collection:Array.isArray(collection)?collection:[],
+    visibility:dexGoCollectionVisibility,
     updated_at:new Date().toISOString()
   };
   const {error}=await dexGoSupabase
@@ -109,7 +111,7 @@ async function dexGoLoadCloudCollection(){
 
   const {data,error}=await dexGoSupabase
     .from("user_collections")
-    .select("collection,updated_at")
+    .select("collection,updated_at,visibility")
     .eq("user_id",user.id)
     .maybeSingle();
 
@@ -120,6 +122,10 @@ async function dexGoLoadCloudCollection(){
   }
 
   if(data){
+    dexGoCollectionVisibility=data.visibility==="public"?"public":"private";
+    const visibilitySelect=document.getElementById("collectionVisibility");
+    if(visibilitySelect)visibilitySelect.value=dexGoCollectionVisibility;
+    dexGoRenderVisibilityStatus();
     dexGoCloudLastSyncedAt=data.updated_at||null;
     dexGoRenderCloudSyncStatus("Cloud collection loaded.");
     const cloudCollection=Array.isArray(data.collection)?data.collection:[];
@@ -137,6 +143,113 @@ async function dexGoLoadCloudCollection(){
 
   const localCollection=typeof getCollection==="function"?getCollection():JSON.parse(localStorage.getItem("dexGoCollection")||"[]");
   await dexGoWriteCloudCollection(localCollection);
+}
+
+async function dexGoSetCollectionVisibility(value){
+  if(!dexGoIsSignedIn()){
+    const select=document.getElementById("collectionVisibility");
+    if(select)select.value="private";
+    dexGoAccountMessage("Sign in to change collection visibility.",true);
+    return;
+  }
+  dexGoCollectionVisibility=value==="public"?"public":"private";
+  dexGoRenderVisibilityStatus();
+  dexGoRenderCloudSyncStatus("Saving visibility setting...");
+  try{
+    await dexGoWriteCloudCollection(typeof getCollection==="function"?getCollection():[]);
+    dexGoAccountMessage(dexGoCollectionVisibility==="public"?"Collection is now public.":"Collection is now private.");
+  }catch(error){
+    dexGoCollectionVisibility="private";
+    const select=document.getElementById("collectionVisibility");
+    if(select)select.value="private";
+    dexGoRenderVisibilityStatus();
+    console.error("Dex Go visibility update error:",error);
+    dexGoAccountMessage("Could not update collection visibility.",true);
+  }
+}
+
+function dexGoRenderVisibilityStatus(){
+  const box=document.getElementById("collectionVisibilityStatus");
+  if(box){
+    box.textContent=dexGoCollectionVisibility==="public"
+      ? "🌐 Public: your collection can be viewed from your public link."
+      : "🔒 Private: your collection is not publicly readable.";
+  }
+}
+
+async function dexGoCreatePublicCollectionLink(){
+  if(!dexGoIsSignedIn()){
+    dexGoAccountMessage("Sign in first to create a public collection link.",true);
+    return;
+  }
+  if(dexGoCollectionVisibility!=="public"){
+    await dexGoSetCollectionVisibility("public");
+  }
+  const link=window.location.origin+window.location.pathname+"#publicCollection="+encodeURIComponent(window.dexGoCurrentUserId);
+  const message=document.getElementById("collectionShareMessage");
+  try{
+    await navigator.clipboard.writeText(link);
+    if(message)message.textContent="Public collection link copied.";
+  }catch(error){
+    if(message)message.textContent=link;
+  }
+}
+
+async function dexGoLoadPublicCollection(){
+  const match=window.location.hash.match(/(?:^|#)publicCollection=([^&]+)/);
+  if(!match||!dexGoSupabase)return;
+  const userId=decodeURIComponent(match[1]);
+  const {data,error}=await dexGoSupabase
+    .from("user_collections")
+    .select("collection,visibility,updated_at")
+    .eq("user_id",userId)
+    .eq("visibility","public")
+    .maybeSingle();
+  if(error||!data){
+    dexGoAccountMessage("This collection is private or unavailable.",true);
+    return;
+  }
+  const collection=Array.isArray(data.collection)?data.collection:[];
+  const overlay=document.createElement("div");
+  overlay.id="dexGoPublicCollectionOverlay";
+  overlay.style.cssText="position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--text);overflow:auto;padding:18px";
+  const header=document.createElement("div");
+  header.style.cssText="max-width:900px;margin:0 auto 16px;display:flex;justify-content:space-between;align-items:center;gap:12px";
+  const title=document.createElement("h2");
+  title.textContent="🌐 Public Dex Go Collection";
+  const close=document.createElement("button");
+  close.className="secondary-btn";close.textContent="Close";close.type="button";
+  close.onclick=()=>overlay.remove();
+  header.append(title,close);
+  const summary=document.createElement("p");
+  const unique=new Set(collection.map(item=>String(item.pokemonId||item.name||""))).size;
+  const shiny=collection.filter(item=>item.shiny).length;
+  summary.textContent=collection.length+" records • "+unique+" species • "+shiny+" shiny";
+  const grid=document.createElement("div");
+  grid.style.cssText="max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px";
+  collection.slice(0,500).forEach(item=>{
+    const card=document.createElement("div");
+    card.className="panel";
+    card.style.margin="0";
+    const name=document.createElement("strong");
+    name.textContent=String(item.name||"Unknown Pokémon");
+    const details=document.createElement("div");
+    details.style.cssText="font-size:12px;color:var(--muted);margin-top:6px";
+    const parts=[];
+    if(item.cp)parts.push("CP "+item.cp);
+    if(item.ivPercent!=null)parts.push("IV "+item.ivPercent+"%");
+    if(item.shiny)parts.push("✨ Shiny");
+    if(item.lucky)parts.push("🍀 Lucky");
+    if(item.gender&&item.gender!=="Unknown")parts.push("⚥ "+item.gender);
+    details.textContent=parts.join(" • ")||"Collection record";
+    card.append(name,details);
+    grid.appendChild(card);
+  });
+  const note=document.createElement("p");
+  note.style.cssText="max-width:900px;margin:16px auto;color:var(--muted);font-size:12px";
+  note.textContent=collection.length>500?"Showing the first 500 records for performance.":"Read-only public collection. Your own collection is not changed.";
+  overlay.append(header,summary,grid,note);
+  document.body.appendChild(overlay);
 }
 
 async function dexGoInitAuth(){
@@ -160,6 +273,7 @@ async function dexGoInitAuth(){
   dexGoSetAccountState(initialUser);
   dexGoRenderCloudSyncStatus(initialUser?"Cloud sync is ready.":"Sign in to enable cloud sync.");
   if(initialUser)await dexGoLoadCloudCollection();
+  await dexGoLoadPublicCollection();
 
   dexGoSupabase.auth.onAuthStateChange(async(_event,session)=>{
     const user=session?.user||null;
