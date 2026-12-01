@@ -25,6 +25,17 @@ function dexGoSafeParseArray(raw,fallback=[]){
   }
 }
 
+
+function dexGoSafeSetStorage(key,value){
+  try{
+    localStorage.setItem(key,value);
+    return true;
+  }catch(error){
+    console.error("Dex Go local storage write error:",error);
+    return false;
+  }
+}
+
 function dexGoEnsureCollectionRecordIds(collection){
   if(!Array.isArray(collection))return [];
   const usedIds=new Set();
@@ -191,7 +202,7 @@ async function dexGoLoadCloudCollectionInternal(){
     currentLocal.length>=protectedRecovery.length?currentLocal:protectedRecovery
   );
   if(snapshotCandidate.length){
-    localStorage.setItem(recoveryKey,JSON.stringify({
+    dexGoSafeSetStorage(recoveryKey,JSON.stringify({
       savedAt:new Date().toISOString(),
       collection:snapshotCandidate
     }));
@@ -245,7 +256,7 @@ async function dexGoLoadCloudCollectionInternal(){
 
     if(needsMerge){
       const normalizedMerged=dexGoEnsureCollectionRecordIds(merged);
-      localStorage.setItem(accountStorageKey,JSON.stringify(normalizedMerged));
+      dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalizedMerged));
       const writeResult=await dexGoWriteCloudCollection(normalizedMerged);
       if(!writeResult.ok){
         dexGoAccountMessage("Recovered device data locally, but cloud sync failed. Your local collection was not discarded.",true);
@@ -259,7 +270,7 @@ async function dexGoLoadCloudCollectionInternal(){
     }
 
     const normalizedCloud=dexGoEnsureCollectionRecordIds(cloudCollection);
-    localStorage.setItem(accountStorageKey,JSON.stringify(normalizedCloud));
+    dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalizedCloud));
     if(typeof renderCollection==="function")renderCollection();
     if(typeof updateStats==="function")updateStats();
     if(typeof updatePokedex==="function")updatePokedex();
@@ -275,7 +286,7 @@ async function dexGoLoadCloudCollectionInternal(){
 
   if(localCollection.length){
     const normalizedLocal=dexGoEnsureCollectionRecordIds(localCollection);
-    localStorage.setItem(accountStorageKey,JSON.stringify(normalizedLocal));
+    dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalizedLocal));
     const writeResult=await dexGoWriteCloudCollection(normalizedLocal);
     if(!writeResult.ok){
       dexGoAccountMessage("Recovered "+normalizedLocal.length+" Pokémon locally, but cloud sync failed. Your local collection was not discarded.",true);
@@ -326,7 +337,7 @@ async function dexGoSyncNow(){
   dexGoCloudSyncQueued=null;
   const current=dexGoSafeParseArray(localStorage.getItem(dexGoCollectionStorageKey()),[]);
   const normalized=dexGoEnsureCollectionRecordIds(current);
-  localStorage.setItem(dexGoCollectionStorageKey(),JSON.stringify(normalized));
+  dexGoSafeSetStorage(dexGoCollectionStorageKey(),JSON.stringify(normalized));
   dexGoRenderCloudSyncStatus("Syncing your collection...");
   const result=await dexGoWriteCloudCollection(normalized);
   if(result.ok){
@@ -650,7 +661,7 @@ async function dexGoAutoRecoverCollection(){
   if(!missing.length)return false;
 
   const normalized=dexGoEnsureCollectionRecordIds([...current,...missing]);
-  localStorage.setItem("dexGoCollection_"+userId,JSON.stringify(normalized));
+  dexGoSafeSetStorage("dexGoCollection_"+userId,JSON.stringify(normalized));
   const writeResult=await dexGoWriteCloudCollection(normalized);
   if(!writeResult.ok){
     dexGoAccountMessage("Recovered "+missing.length+" missing Pokémon on this device. Cloud sync will retry.",true);
@@ -750,7 +761,7 @@ async function dexGoRestoreRecovery(){
   }
 
   const accountStorageKey="dexGoCollection_"+userId;
-  localStorage.setItem(accountStorageKey,JSON.stringify(merged));
+  dexGoSafeSetStorage(accountStorageKey,JSON.stringify(merged));
 
   const writeResult=await dexGoWriteCloudCollection(merged);
 
