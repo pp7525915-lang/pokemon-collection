@@ -2125,8 +2125,8 @@ saveCollection(validImported);
 renderCollection();
 updatePokedex();
 updateStats();
-showBackupMessage(imported.length+" Pokémon records restored successfully!");
-dexGoAddActivity("Imported "+imported.length+" Pokémon records","📥");
+showBackupMessage(validImported.length+" Pokémon records restored successfully!");
+dexGoAddActivity("Imported "+validImported.length+" Pokémon records","📥");
 }catch(error){
 alert("Could not import this backup. Please choose a valid Dex Go JSON backup.");
 console.error("Dex Go import error:",error);
