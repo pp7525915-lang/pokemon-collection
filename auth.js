@@ -554,6 +554,12 @@ async function dexGoInitAuth(){
   }
   const initialUser=data.session?.user||null;
   dexGoSetAccountState(initialUser);
+  if(initialUser){
+    // Hydrate the account-scoped device copy before cloud loading. This makes
+    // already-added Pokémon visible immediately even if the cloud row is empty,
+    // delayed, or temporarily unavailable.
+    dexGoHydrateLocalCollectionForUser(initialUser.id);
+  }
   dexGoRenderCloudSyncStatus(initialUser?"Cloud sync is ready.":"Sign in to enable cloud sync.");
   if(initialUser){
     await dexGoLoadCloudCollection();
@@ -583,6 +589,7 @@ async function dexGoInitAuth(){
     dexGoRenderCloudSyncStatus(user?"Cloud sync is ready.":"Sign in to enable cloud sync.");
 
     if(user){
+      dexGoHydrateLocalCollectionForUser(user.id);
       // Initial session loading is already handled above. Only reload the
       // collection when the signed-in user actually changes/authenticates again.
       if(_event==="SIGNED_IN"||_event==="USER_UPDATED"){
