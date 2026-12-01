@@ -27,14 +27,21 @@ function dexGoSafeParseArray(raw,fallback=[]){
 
 function dexGoEnsureCollectionRecordIds(collection){
   if(!Array.isArray(collection))return [];
+  const usedIds=new Set();
   return collection.map(item=>{
     if(!item||typeof item!=="object")return item;
-    if(item.id!=null&&String(item.id).trim())return item;
+    const existingId=item.id!=null?String(item.id).trim():"";
+    if(existingId&&!usedIds.has(existingId)){
+      usedIds.add(existingId);
+      return item;
+    }
     let id=null;
     try{
       if(window.crypto&&typeof window.crypto.randomUUID==="function")id=window.crypto.randomUUID();
     }catch(error){}
     if(!id)id="dexgo-"+Date.now()+"-"+Math.random().toString(36).slice(2,10);
+    while(usedIds.has(id))id="dexgo-"+Date.now()+"-"+Math.random().toString(36).slice(2,10);
+    usedIds.add(id);
     return {...item,id};
   });
 }
