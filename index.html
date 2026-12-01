@@ -517,6 +517,9 @@ main{max-width:1200px;padding:20px}
 <div><strong id="accountUserEmail">Signed in</strong><span id="accountUserId"></span></div>
 <div id="cloudSyncLastSynced" class="account-sync-status">Cloud sync has not run yet.</div>
 <button class="secondary-btn" type="button" onclick="dexGoSyncNow()">☁️ Sync Now</button>
+<button class="secondary-btn" type="button" onclick="dexGoInspectRecovery()">🔎 Check Missing Pokémon</button>
+<button id="accountRecoveryRestoreButton" class="secondary-btn" type="button" onclick="dexGoRestoreRecovery()" disabled>♻️ Restore Recovery Snapshot</button>
+<div id="accountRecoveryStatus" class="account-sync-status" style="display:none;white-space:pre-line"></div>
 <button class="secondary-btn" type="button" onclick="dexGoSignOut()">Log Out</button>
 </div>
 <div id="accountSyncNotice" class="message" style="display:block">Your account is ready for cloud sync. Collection sync will be added in Part 31.</div>

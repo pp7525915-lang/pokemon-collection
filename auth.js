@@ -441,3 +441,146 @@ async function dexGoResetPassword(){
 }
 
 window.addEventListener("load",dexGoInitAuth);
+
+
+function dexGoRecoveryRecordKey(item){
+  if(!item||typeof item!=="object")return null;
+  if(item.id!=null&&String(item.id).trim())return "id:"+String(item.id);
+  const pokemonId=Number(item.pokemonId);
+  const name=String(item.name||"").trim().toLowerCase();
+  const form=String(item.form||item.variant||"").trim().toLowerCase();
+  const costume=String(item.costume||"").trim().toLowerCase();
+  const caughtDate=String(item.caughtDate||"").trim();
+  const cp=item.cp!=null?String(item.cp):"";
+  const iv=item.ivPercent!=null?String(item.ivPercent):"";
+  return ["p",Number.isFinite(pokemonId)?pokemonId:name,form,costume,caughtDate,cp,iv].join("|");
+}
+
+function dexGoReadRecoverySources(userId){
+  const keys=[
+    "dexGoCollection_"+userId,
+    "dexGoCollection_guest",
+    "dexGoCollection",
+    "dexGoCollection_recovery_"+userId
+  ];
+  const sources=[];
+  const seenKeys=new Set();
+  keys.forEach(key=>{
+    if(seenKeys.has(key))return;
+    seenKeys.add(key);
+    try{
+      const raw=localStorage.getItem(key);
+      const parsed=raw?JSON.parse(raw):null;
+      const collection=Array.isArray(parsed)
+        ? parsed
+        : (Array.isArray(parsed?.collection)?parsed.collection:[]);
+      sources.push({key,count:collection.length,collection});
+    }catch(error){
+      sources.push({key,count:0,collection:[],error:true});
+    }
+  });
+  return sources;
+}
+
+async function dexGoInspectRecovery(){
+  if(!dexGoIsSignedIn()||!dexGoSupabase){
+    dexGoAccountMessage("Sign in is required to inspect account recovery data.",true);
+    return;
+  }
+  const userId=window.dexGoCurrentUserId;
+  const sources=dexGoReadRecoverySources(userId);
+  let cloudCount=null;
+  let cloudError="";
+  try{
+    const {data,error}=await dexGoSupabase
+      .from("user_collections")
+      .select("collection,updated_at")
+      .eq("user_id",userId)
+      .maybeSingle();
+    if(error)cloudError=error.message;
+    else cloudCount=Array.isArray(data?.collection)?data.collection.length:(data?0:null);
+  }catch(error){
+    cloudError=error?.message||"Cloud read failed";
+  }
+
+  const recovery=sources.find(item=>item.key==="dexGoCollection_recovery_"+userId);
+  const account=sources.find(item=>item.key==="dexGoCollection_"+userId);
+  const guest=sources.find(item=>item.key==="dexGoCollection_guest");
+  const legacy=sources.find(item=>item.key==="dexGoCollection");
+
+  const totalLocal=sources.reduce((sum,item)=>sum+item.count,0);
+  const status=[
+    "Recovery check for this account:",
+    "• Cloud: "+(cloudCount===null?(cloudError?"unavailable":"no row"):cloudCount),
+    "• Account device: "+(account?.count||0),
+    "• Guest device: "+(guest?.count||0),
+    "• Legacy device: "+(legacy?.count||0),
+    "• Protected recovery snapshot: "+(recovery?.count||0),
+    "• Local records across sources: "+totalLocal
+  ].join("\n");
+
+  const box=document.getElementById("accountRecoveryStatus");
+  if(box){
+    box.textContent=status;
+    box.style.display="block";
+  }
+
+  const restoreButton=document.getElementById("accountRecoveryRestoreButton");
+  if(restoreButton){
+    restoreButton.disabled=!(recovery?.count||account?.count||guest?.count||legacy?.count);
+  }
+
+  dexGoAccountMessage(
+    recovery?.count
+      ? "Found "+recovery.count+" protected recovery records. You can restore them without re-adding Pokémon."
+      : (cloudCount===0&&totalLocal===0
+        ? "No local recovery records were found. The account currently has no recoverable device copy."
+        : "Recovery sources checked. Review the counts shown above before restoring."),
+    !(recovery?.count||account?.count||guest?.count||legacy?.count) && cloudCount===0
+  );
+}
+
+async function dexGoRestoreRecovery(){
+  if(!dexGoIsSignedIn()||!dexGoSupabase){
+    dexGoAccountMessage("Sign in is required to restore recovery data.",true);
+    return;
+  }
+
+  const userId=window.dexGoCurrentUserId;
+  const sources=dexGoReadRecoverySources(userId);
+  const recoverySources=sources.filter(item=>item.count>0);
+  const merged=[];
+  const seen=new Set();
+
+  recoverySources.forEach(source=>{
+    source.collection.forEach(item=>{
+      if(!item||typeof item!=="object")return;
+      const key=dexGoRecoveryRecordKey(item)||("raw:"+JSON.stringify(item));
+      if(seen.has(key))return;
+      seen.add(key);
+      merged.push(item);
+    });
+  });
+
+  if(!merged.length){
+    dexGoAccountMessage("No recoverable Pokémon were found on this device. Nothing was changed.",true);
+    return;
+  }
+
+  const accountStorageKey="dexGoCollection_"+userId;
+  localStorage.setItem(accountStorageKey,JSON.stringify(merged));
+
+  await dexGoWriteCloudCollection(merged);
+
+  if(typeof renderCollection==="function")renderCollection();
+  if(typeof updateStats==="function")updateStats();
+  if(typeof updatePokedex==="function")updatePokedex();
+  if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
+
+  const box=document.getElementById("accountRecoveryStatus");
+  if(box){
+    box.textContent="Recovery restored "+merged.length+" unique Pokémon records to this account and synced them to the cloud.";
+    box.style.display="block";
+  }
+  dexGoAccountMessage("Recovered "+merged.length+" Pokémon records. My Pokémon and Pokédex have been refreshed.");
+}
