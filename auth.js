@@ -650,22 +650,27 @@ window.addEventListener("load",dexGoInitAuth);
 
 function dexGoCollectionRecordKey(item){
   if(!item||typeof item!=="object")return null;
-  // Generated local record IDs are not portable across cloud/recovery copies.
-  // Use the Pokémon record fields for reconciliation so the same catch is not
-  // duplicated just because it received a different UUID on another copy.
+
+  // A persisted record id is the strongest identity for a saved catch.
+  // Reconciliation must keep that identity stable even when editable fields
+  // such as CP, IV, moves, tags, background, or caught place change.
+  const existingId=item.id!=null?String(item.id).trim():"";
+  if(existingId)return "id:"+existingId;
+
+  // Legacy records may not have an id yet. Use a conservative fallback key
+  // that avoids treating mutable CP/IV values as record identity.
   const pokemonId=Number(item.pokemonId);
   const name=String(item.name||"").trim().toLowerCase();
   const form=String(item.form||item.variant||"").trim().toLowerCase();
   const costume=String(item.costume||"").trim().toLowerCase();
+  const event=String(item.event||"").trim().toLowerCase();
   const caughtDate=String(item.caughtDate||"").trim();
-  const cp=item.cp!=null?String(item.cp):"";
-  const iv=item.ivPercent!=null?String(item.ivPercent):"";
   const shiny=item.shiny?"1":"0";
   const lucky=item.lucky?"1":"0";
   const shadow=item.shadow?"1":"0";
   const purified=item.purified?"1":"0";
   const gender=String(item.gender||"").trim().toLowerCase();
-  return ["p",Number.isFinite(pokemonId)?pokemonId:name,form,costume,caughtDate,cp,iv,shiny,lucky,shadow,purified,gender].join("|");
+  return ["legacy",Number.isFinite(pokemonId)?pokemonId:name,form,costume,event,caughtDate,shiny,lucky,shadow,purified,gender].join("|");
 }
 
 function dexGoRecoveryRecordKey(item){
