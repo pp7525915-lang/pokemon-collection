@@ -170,6 +170,38 @@ function dexGoHydrateLocalCollectionForUser(userId){
   return normalized.length;
 }
 
+async function dexGoDirectAccountCloudHydration(user){
+  if(!dexGoSupabase||!user?.id)return false;
+  const accountStorageKey="dexGoCollection_"+user.id;
+  try{
+    const {data,error}=await dexGoSupabase
+      .from("user_collections")
+      .select("collection,updated_at,visibility")
+      .eq("user_id",user.id)
+      .maybeSingle();
+    if(error){
+      console.error("Dex Go direct account hydration error:",error);
+      return false;
+    }
+    if(!data||!Array.isArray(data.collection)||data.collection.length===0)return false;
+    const normalized=dexGoEnsureCollectionRecordIds(data.collection);
+    if(!dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalized)))return false;
+    dexGoCollectionVisibility=data.visibility==="public"?"public":"private";
+    dexGoCloudLastSyncedAt=data.updated_at||null;
+    dexGoLastLoadedUserId=user.id;
+    if(typeof renderCollection==="function")renderCollection();
+    if(typeof updateStats==="function")updateStats();
+    if(typeof updatePokedex==="function")updatePokedex();
+    if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
+    dexGoRenderCloudSyncStatus("Cloud collection loaded: "+normalized.length+" Pokémon.");
+    dexGoAccountMessage("Loaded "+normalized.length+" Pokémon from your account automatically.");
+    return true;
+  }catch(error){
+    console.error("Dex Go direct account hydration exception:",error);
+    return false;
+  }
+}
+
 async function dexGoLoadCloudCollectionInternal(){
   if(!dexGoSupabase)return;
   const {data:{session}}=await dexGoSupabase.auth.getSession();
