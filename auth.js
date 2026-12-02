@@ -13,8 +13,8 @@ let dexGoCloudLastSyncedAt = null;
 let dexGoCollectionVisibility = "private";
 let dexGoCloudLoadInFlight = null;
 let dexGoLastLoadedUserId = null;
-let dexGoActiveAccountCollection = null;
-let dexGoActiveAccountUserId = null;
+var dexGoActiveAccountCollection = null;
+var dexGoActiveAccountUserId = null;
 
 function dexGoSafeParseArray(raw,fallback=[]){
   if(typeof raw!=="string"||!raw.trim())return Array.isArray(fallback)?fallback:[];
@@ -319,52 +319,22 @@ async function dexGoLoadCloudCollectionInternal(){
     dexGoCloudLastSyncedAt=data.updated_at||null;
     dexGoRenderCloudSyncStatus("Cloud collection loaded.");
 
-    const cloudCollection=dexGoEnsureCollectionRecordIds(Array.isArray(data.collection)?data.collection:[]);
-    const merged=[];
-    const seen=new Set();
-
-    const recordKey=item=>dexGoCollectionRecordKey(item);
-
-    [...cloudCollection,...localCollections.flatMap(item=>item.collection)].forEach(item=>{
-      if(!item||typeof item!=="object")return;
-      const key=recordKey(item)||("raw:"+JSON.stringify(item));
-      if(seen.has(key))return;
-      seen.add(key);
-      merged.push(item);
-    });
-
-    // Never replace device data with an empty/older cloud snapshot.
-    // Only write the merged result when it actually contains device records.
-    const hasLocalRecords=localCollections.some(item=>item.collection.length>0);
-    const needsMerge=merged.length!==cloudCollection.length;
-
-    if(needsMerge){
-      const normalizedMerged=dexGoEnsureCollectionRecordIds(merged);
-      dexGoActiveAccountUserId=user.id;
-      dexGoActiveAccountCollection=normalizedMerged.map(item=>({...item}));
-      dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalizedMerged));
-      const writeResult=await dexGoWriteCloudCollection(normalizedMerged);
-      if(!writeResult.ok){
-        dexGoAccountMessage("Recovered device data locally, but cloud sync failed. Your local collection was not discarded.",true);
-        return;
-      }
-      if(typeof renderCollection==="function")renderCollection();
-      if(typeof updateStats==="function")updateStats();
-      if(typeof updatePokedex==="function")updatePokedex();
-      dexGoAccountMessage("Recovered "+merged.length+" Pokémon from cloud/device data and synced the merged collection.");
-      return;
-    }
-
-    const normalizedCloud=dexGoEnsureCollectionRecordIds(cloudCollection);
+    // For a signed-in account, the cloud snapshot is authoritative.
+    // Do not merge stale/empty device or recovery records into it during login.
+    const cloudCollection=dexGoEnsureCollectionRecordIds(
+      Array.isArray(data.collection)?data.collection:[]
+    );
     dexGoActiveAccountUserId=user.id;
-    dexGoActiveAccountCollection=normalizedCloud.map(item=>({...item}));
-    dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalizedCloud));
+    dexGoActiveAccountCollection=cloudCollection.map(item=>({...item}));
+    dexGoSafeSetStorage(accountStorageKey,JSON.stringify(cloudCollection));
+
     if(typeof renderCollection==="function")renderCollection();
     if(typeof updateStats==="function")updateStats();
     if(typeof updatePokedex==="function")updatePokedex();
+    if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
+    dexGoAccountMessage("Loaded "+cloudCollection.length+" Pokémon from your account automatically.");
     return;
   }
-
   // No readable cloud row. Do NOT blindly write an empty local collection,
   // because that can destroy a cloud snapshot when RLS/session state is wrong.
   const localCollection=localCollections.find(item=>item.key===accountStorageKey)?.collection
@@ -572,7 +542,6 @@ async function dexGoInitAuth(){
     const hydratedFromCloud=await dexGoDirectAccountCloudHydration(initialUser);
     if(!hydratedFromCloud){
       await dexGoLoadCloudCollection();
-      await dexGoAutoRecoverCollection();
     }
     // Account data must be visible immediately after opening the account.
     // If an auth/storage timing race left the collection empty, retry the
@@ -583,7 +552,6 @@ async function dexGoInitAuth(){
       if(current.length===0){
         dexGoLastLoadedUserId=null;
         await dexGoLoadCloudCollection();
-        await dexGoAutoRecoverCollection();
       }
     },250);
   }
@@ -612,7 +580,6 @@ async function dexGoInitAuth(){
           const hydratedFromCloud=await dexGoDirectAccountCloudHydration(user);
           if(!hydratedFromCloud){
             await dexGoLoadCloudCollection();
-            await dexGoAutoRecoverCollection();
           }
           const current=typeof getCollection==="function"?getCollection():[];
           if(current.length===0){
