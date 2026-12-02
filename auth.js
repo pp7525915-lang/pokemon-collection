@@ -296,18 +296,28 @@ async function dexGoLoadCloudCollectionInternal(){
     dexGoRenderCloudSyncStatus("Cloud collection loaded.");
 
     const cloudCollection=dexGoEnsureCollectionRecordIds(Array.isArray(data.collection)?data.collection:[]);
-    const merged=[];
-    const seen=new Set();
-
+    // Start from the cloud snapshot, then overlay every trusted local copy.
+    // Local data is the latest device state, so it must win when the same record
+    // exists in both places. This prevents a stale cloud snapshot from hiding
+    // an existing Pokémon or reverting edits made on the device.
+    const mergedByKey=new Map();
     const recordKey=item=>dexGoCollectionRecordKey(item);
 
-    [...cloudCollection,...localCollections.flatMap(item=>item.collection)].forEach(item=>{
+    cloudCollection.forEach(item=>{
       if(!item||typeof item!=="object")return;
       const key=recordKey(item)||("raw:"+JSON.stringify(item));
-      if(seen.has(key))return;
-      seen.add(key);
-      merged.push(item);
+      if(!mergedByKey.has(key))mergedByKey.set(key,item);
     });
+
+    localCollections.flatMap(item=>item.collection).forEach(item=>{
+      if(!item||typeof item!=="object")return;
+      const key=recordKey(item)||("raw:"+JSON.stringify(item));
+      // Trusted device data overlays cloud data for the same record identity.
+      // New local records are also preserved instead of being discarded.
+      mergedByKey.set(key,item);
+    });
+
+    const merged=[...mergedByKey.values()];
 
     // Never replace device data with an empty/older cloud snapshot.
     // Only write the merged result when it actually contains device records.
