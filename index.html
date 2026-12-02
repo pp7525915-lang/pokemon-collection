@@ -2051,6 +2051,9 @@ localStorage.setItem(guestKey,legacy);
 }
 }
 function getCollection(){
+if(window.dexGoCurrentUserId && typeof dexGoActiveAccountUserId!=="undefined" && dexGoActiveAccountUserId===window.dexGoCurrentUserId && Array.isArray(dexGoActiveAccountCollection)){
+return dexGoEnsureCollectionRecordIds(dexGoActiveAccountCollection);
+}
 dexGoMigrateLegacyGuestCollection();
 const key=dexGoCollectionStorageKey();
 const raw=localStorage.getItem(key);
@@ -2070,6 +2073,10 @@ try{
 }catch(error){
   console.error("Dex Go local collection save error:",error);
   throw new Error("Dex Go could not save your Pokémon on this device. Your existing collection was not intentionally replaced.");
+}
+if(window.dexGoCurrentUserId && typeof dexGoActiveAccountUserId!=="undefined"){
+  dexGoActiveAccountUserId=window.dexGoCurrentUserId;
+  dexGoActiveAccountCollection=normalized.map(item=>({...item}));
 }
 if(!skipCloudSync&&typeof dexGoQueueCloudSync==="function"){
   try{
