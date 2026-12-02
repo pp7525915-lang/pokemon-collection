@@ -557,8 +557,11 @@ async function dexGoInitAuth(){
     // Hydrate any already-saved device collection before waiting on Supabase.
     // This makes existing Pokémon appear immediately when the account opens.
     dexGoHydrateLocalCollectionForUser(initialUser.id);
-    await dexGoLoadCloudCollection();
-    await dexGoAutoRecoverCollection();
+    const hydratedFromCloud=await dexGoDirectAccountCloudHydration(initialUser);
+    if(!hydratedFromCloud){
+      await dexGoLoadCloudCollection();
+      await dexGoAutoRecoverCollection();
+    }
     // Account data must be visible immediately after opening the account.
     // If an auth/storage timing race left the collection empty, retry the
     // reconciliation without requiring the user to press a recovery button.
@@ -590,8 +593,11 @@ async function dexGoInitAuth(){
         setTimeout(async()=>{
           // Restore the local account/device copy first, then reconcile with cloud.
           dexGoHydrateLocalCollectionForUser(user.id);
-          await dexGoLoadCloudCollection();
-          await dexGoAutoRecoverCollection();
+          const hydratedFromCloud=await dexGoDirectAccountCloudHydration(user);
+          if(!hydratedFromCloud){
+            await dexGoLoadCloudCollection();
+            await dexGoAutoRecoverCollection();
+          }
           const current=typeof getCollection==="function"?getCollection():[];
           if(current.length===0){
             dexGoLastLoadedUserId=null;
