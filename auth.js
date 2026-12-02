@@ -296,18 +296,28 @@ async function dexGoLoadCloudCollectionInternal(){
     dexGoRenderCloudSyncStatus("Cloud collection loaded.");
 
     const cloudCollection=dexGoEnsureCollectionRecordIds(Array.isArray(data.collection)?data.collection:[]);
-    const merged=[];
-    const seen=new Set();
-
+    // Start from the cloud snapshot, then overlay every trusted local copy.
+    // Local data is the latest device state, so it must win when the same record
+    // exists in both places. This prevents a stale cloud snapshot from hiding
+    // an existing Pokémon or reverting edits made on the device.
+    const mergedByKey=new Map();
     const recordKey=item=>dexGoCollectionRecordKey(item);
 
-    [...cloudCollection,...localCollections.flatMap(item=>item.collection)].forEach(item=>{
+    cloudCollection.forEach(item=>{
       if(!item||typeof item!=="object")return;
       const key=recordKey(item)||("raw:"+JSON.stringify(item));
-      if(seen.has(key))return;
-      seen.add(key);
-      merged.push(item);
+      if(!mergedByKey.has(key))mergedByKey.set(key,item);
     });
+
+    localCollections.flatMap(item=>item.collection).forEach(item=>{
+      if(!item||typeof item!=="object")return;
+      const key=recordKey(item)||("raw:"+JSON.stringify(item));
+      // Trusted device data overlays cloud data for the same record identity.
+      // New local records are also preserved instead of being discarded.
+      mergedByKey.set(key,item);
+    });
+
+    const merged=[...mergedByKey.values()];
 
     // Never replace device data with an empty/older cloud snapshot.
     // Only write the merged result when it actually contains device records.
@@ -650,22 +660,25 @@ window.addEventListener("load",dexGoInitAuth);
 
 function dexGoCollectionRecordKey(item){
   if(!item||typeof item!=="object")return null;
-  // Generated local record IDs are not portable across cloud/recovery copies.
-  // Use the Pokémon record fields for reconciliation so the same catch is not
-  // duplicated just because it received a different UUID on another copy.
+
+  // A persisted record id is the strongest identity for a saved catch.
+  // Editable fields such as CP/IV must never change the identity of that catch.
+  const existingId=item.id!=null?String(item.id).trim():"";
+  if(existingId)return "id:"+existingId;
+
+  // Legacy records without an id use only stable catch attributes.
   const pokemonId=Number(item.pokemonId);
   const name=String(item.name||"").trim().toLowerCase();
   const form=String(item.form||item.variant||"").trim().toLowerCase();
   const costume=String(item.costume||"").trim().toLowerCase();
+  const event=String(item.event||"").trim().toLowerCase();
   const caughtDate=String(item.caughtDate||"").trim();
-  const cp=item.cp!=null?String(item.cp):"";
-  const iv=item.ivPercent!=null?String(item.ivPercent):"";
   const shiny=item.shiny?"1":"0";
   const lucky=item.lucky?"1":"0";
   const shadow=item.shadow?"1":"0";
   const purified=item.purified?"1":"0";
   const gender=String(item.gender||"").trim().toLowerCase();
-  return ["p",Number.isFinite(pokemonId)?pokemonId:name,form,costume,caughtDate,cp,iv,shiny,lucky,shadow,purified,gender].join("|");
+  return ["legacy",Number.isFinite(pokemonId)?pokemonId:name,form,costume,event,caughtDate,shiny,lucky,shadow,purified,gender].join("|");
 }
 
 function dexGoRecoveryRecordKey(item){
