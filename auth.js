@@ -771,8 +771,6 @@ async function dexGoInspectRecovery(){
     "Recovery check for this account:",
     "• Cloud: "+(cloudCount===null?(cloudError?"unavailable":"no row"):cloudCount),
     "• Account device: "+(account?.count||0),
-    "• Guest device: "+(guest?.count||0),
-    "• Legacy device: "+(legacy?.count||0),
     "• Protected recovery snapshot: "+(recovery?.count||0),
     "• Local records across sources: "+totalLocal
   ].join("\n");
