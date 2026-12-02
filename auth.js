@@ -155,22 +155,14 @@ function dexGoHydrateLocalCollectionForUser(userId){
   if(!userId||typeof dexGoReadRecoverySources!=="function")return 0;
   const sources=dexGoReadRecoverySources(userId);
   const account=sources.find(item=>item.key==="dexGoCollection_"+userId);
-  let source=account&&account.count>0?account:null;
-  if(!source){
-    source=sources.find(item=>item.key==="dexGoCollection_guest"&&item.count>0)
-      ||sources.find(item=>item.key==="dexGoCollection"&&item.count>0)
-      ||sources.find(item=>item.key==="dexGoCollection_recovery_"+userId&&item.count>0)
-      ||null;
-  }
-  if(!source||!Array.isArray(source.collection)||!source.collection.length)return 0;
+  if(!account||!Array.isArray(account.collection)||!account.collection.length)return 0;
 
-  const normalized=dexGoEnsureCollectionRecordIds(source.collection);
+  const normalized=dexGoEnsureCollectionRecordIds(account.collection);
   const saved=dexGoSafeSetStorage("dexGoCollection_"+userId,JSON.stringify(normalized));
   if(!saved)return 0;
 
-  // Render the device copy immediately. Cloud loading happens afterwards and
-  // can merge/reconcile it without leaving My Pokémon blank while Supabase is
-  // still loading or temporarily unavailable.
+  // Only hydrate this signed-in user's account copy. Guest data must never be
+  // promoted into the account during login.
   if(typeof renderCollection==="function")renderCollection();
   if(typeof updateStats==="function")updateStats();
   if(typeof updatePokedex==="function")updatePokedex();
@@ -205,8 +197,7 @@ async function dexGoLoadCloudCollectionInternal(){
   // Never merge another signed-in user's account key into this account.
   const allowedLocalKeys=new Set([
     accountStorageKey,
-    "dexGoCollection_guest",
-    "dexGoCollection"
+    recoveryKey
   ]);
   try{
     for(let i=0;i<localStorage.length;i++){
@@ -254,12 +245,7 @@ async function dexGoLoadCloudCollectionInternal(){
     // this device. RLS/session timing errors can make the cloud query fail
     // even while the signed-in user's local collection is perfectly usable.
     const localCandidates=localCollections
-      .filter(item=>Array.isArray(item.collection)&&item.collection.length>0)
-      .sort((a,b)=>{
-        const aPriority=a.key===accountStorageKey?0:a.key==="dexGoCollection_guest"?1:2;
-        const bPriority=b.key===accountStorageKey?0:b.key==="dexGoCollection_guest"?1:2;
-        return aPriority-bPriority;
-      });
+      .filter(item=>item.key===accountStorageKey&&Array.isArray(item.collection)&&item.collection.length>0);
     const localCollection=localCandidates.length
       ? localCandidates[0].collection
       : [];
@@ -340,8 +326,6 @@ async function dexGoLoadCloudCollectionInternal(){
   // No readable cloud row. Do NOT blindly write an empty local collection,
   // because that can destroy a cloud snapshot when RLS/session state is wrong.
   const localCollection=localCollections.find(item=>item.key===accountStorageKey)?.collection
-    ||localCollections.find(item=>item.key==="dexGoCollection_guest")?.collection
-    ||localCollections.find(item=>item.key==="dexGoCollection")?.collection
     ||[];
 
   if(localCollection.length){
@@ -675,8 +659,6 @@ function dexGoRecoveryRecordKey(item){
 function dexGoReadRecoverySources(userId){
   const keys=[
     "dexGoCollection_"+userId,
-    "dexGoCollection_guest",
-    "dexGoCollection",
     "dexGoCollection_recovery_"+userId
   ];
   const sources=[];
@@ -763,8 +745,7 @@ async function dexGoInspectRecovery(){
 
   const recovery=sources.find(item=>item.key==="dexGoCollection_recovery_"+userId);
   const account=sources.find(item=>item.key==="dexGoCollection_"+userId);
-  const guest=sources.find(item=>item.key==="dexGoCollection_guest");
-  const legacy=sources.find(item=>item.key==="dexGoCollection");
+  
 
   const totalLocal=sources.reduce((sum,item)=>sum+item.count,0);
   const status=[
@@ -783,16 +764,16 @@ async function dexGoInspectRecovery(){
 
   const restoreButton=document.getElementById("accountRecoveryRestoreButton");
   if(restoreButton){
-    restoreButton.disabled=!(recovery?.count||account?.count||guest?.count||legacy?.count);
+    restoreButton.disabled=!(recovery?.count||account?.count);
   }
 
   dexGoAccountMessage(
     recovery?.count
-      ? "Found "+recovery.count+" protected recovery records. You can restore them without re-adding Pokémon."
+      ? "Found "+recovery.count+" protected recovery records for this account. You can restore them without re-adding Pokémon."
       : (cloudCount===0&&totalLocal===0
-        ? "No local recovery records were found. The account currently has no recoverable device copy."
+        ? "No local account recovery records were found. The account currently has no recoverable device copy."
         : "Recovery sources checked. Review the counts shown above before restoring."),
-    !(recovery?.count||account?.count||guest?.count||legacy?.count) && cloudCount===0
+    !(recovery?.count||account?.count) && cloudCount===0
   );
 }
 
