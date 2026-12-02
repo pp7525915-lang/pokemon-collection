@@ -560,20 +560,7 @@ async function dexGoInitAuth(){
     const hydratedFromCloud=await dexGoDirectAccountCloudHydration(initialUser);
     if(!hydratedFromCloud){
       await dexGoLoadCloudCollection();
-      await dexGoAutoRecoverCollection();
     }
-    // Account data must be visible immediately after opening the account.
-    // If an auth/storage timing race left the collection empty, retry the
-    // reconciliation without requiring the user to press a recovery button.
-    setTimeout(async()=>{
-      if(!dexGoIsSignedIn())return;
-      const current=typeof getCollection==="function"?getCollection():[];
-      if(current.length===0){
-        dexGoLastLoadedUserId=null;
-        await dexGoLoadCloudCollection();
-        await dexGoAutoRecoverCollection();
-      }
-    },250);
   }
   await dexGoLoadPublicCollection();
 
@@ -596,13 +583,6 @@ async function dexGoInitAuth(){
           const hydratedFromCloud=await dexGoDirectAccountCloudHydration(user);
           if(!hydratedFromCloud){
             await dexGoLoadCloudCollection();
-            await dexGoAutoRecoverCollection();
-          }
-          const current=typeof getCollection==="function"?getCollection():[];
-          if(current.length===0){
-            dexGoLastLoadedUserId=null;
-            await dexGoLoadCloudCollection();
-            await dexGoAutoRecoverCollection();
           }
         },0);
       }
