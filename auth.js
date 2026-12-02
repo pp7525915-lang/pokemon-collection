@@ -13,6 +13,8 @@ let dexGoCloudLastSyncedAt = null;
 let dexGoCollectionVisibility = "private";
 let dexGoCloudLoadInFlight = null;
 let dexGoLastLoadedUserId = null;
+let dexGoActiveAccountCollection = null;
+let dexGoActiveAccountUserId = null;
 
 function dexGoSafeParseArray(raw,fallback=[]){
   if(typeof raw!=="string"||!raw.trim())return Array.isArray(fallback)?fallback:[];
@@ -158,6 +160,8 @@ function dexGoHydrateLocalCollectionForUser(userId){
   if(!account||!Array.isArray(account.collection)||!account.collection.length)return 0;
 
   const normalized=dexGoEnsureCollectionRecordIds(account.collection);
+  dexGoActiveAccountUserId=userId;
+  dexGoActiveAccountCollection=normalized.map(item=>({...item}));
   const saved=dexGoSafeSetStorage("dexGoCollection_"+userId,JSON.stringify(normalized));
   if(!saved)return 0;
 
@@ -185,7 +189,9 @@ async function dexGoDirectAccountCloudHydration(user){
     }
     if(!data||!Array.isArray(data.collection)||data.collection.length===0)return false;
     const normalized=dexGoEnsureCollectionRecordIds(data.collection);
-    if(!dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalized)))return false;
+    dexGoActiveAccountUserId=user.id;
+    dexGoActiveAccountCollection=normalized.map(item=>({...item}));
+    dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalized));
     dexGoCollectionVisibility=data.visibility==="public"?"public":"private";
     dexGoCloudLastSyncedAt=data.updated_at||null;
     dexGoLastLoadedUserId=user.id;
@@ -334,6 +340,8 @@ async function dexGoLoadCloudCollectionInternal(){
 
     if(needsMerge){
       const normalizedMerged=dexGoEnsureCollectionRecordIds(merged);
+      dexGoActiveAccountUserId=user.id;
+      dexGoActiveAccountCollection=normalizedMerged.map(item=>({...item}));
       dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalizedMerged));
       const writeResult=await dexGoWriteCloudCollection(normalizedMerged);
       if(!writeResult.ok){
@@ -348,6 +356,8 @@ async function dexGoLoadCloudCollectionInternal(){
     }
 
     const normalizedCloud=dexGoEnsureCollectionRecordIds(cloudCollection);
+    dexGoActiveAccountUserId=user.id;
+    dexGoActiveAccountCollection=normalizedCloud.map(item=>({...item}));
     dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalizedCloud));
     if(typeof renderCollection==="function")renderCollection();
     if(typeof updateStats==="function")updateStats();
@@ -362,6 +372,8 @@ async function dexGoLoadCloudCollectionInternal(){
 
   if(localCollection.length){
     const normalizedLocal=dexGoEnsureCollectionRecordIds(localCollection);
+    dexGoActiveAccountUserId=user.id;
+    dexGoActiveAccountCollection=normalizedLocal.map(item=>({...item}));
     dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalizedLocal));
     const writeResult=await dexGoWriteCloudCollection(normalizedLocal);
     if(!writeResult.ok){
@@ -584,6 +596,10 @@ async function dexGoInitAuth(){
   dexGoSupabase.auth.onAuthStateChange((_event,session)=>{
     const user=session?.user||null;
     dexGoSetAccountState(user);
+    if(!user){
+      dexGoActiveAccountUserId=null;
+      dexGoActiveAccountCollection=null;
+    }
     dexGoRenderCloudSyncStatus(user?"Cloud sync is ready.":"Sign in to enable cloud sync.");
 
     if(user){
