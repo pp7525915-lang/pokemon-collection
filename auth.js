@@ -153,61 +153,6 @@ function dexGoQueueCloudSync(collection){
   },500);
 }
 
-function dexGoHydrateLocalCollectionForUser(userId){
-  if(!userId||typeof dexGoReadRecoverySources!=="function")return 0;
-  const sources=dexGoReadRecoverySources(userId);
-  const account=sources.find(item=>item.key==="dexGoCollection_"+userId);
-  if(!account||!Array.isArray(account.collection)||!account.collection.length)return 0;
-
-  const normalized=dexGoEnsureCollectionRecordIds(account.collection);
-  dexGoActiveAccountUserId=userId;
-  dexGoActiveAccountCollection=normalized.map(item=>({...item}));
-  const saved=dexGoSafeSetStorage("dexGoCollection_"+userId,JSON.stringify(normalized));
-  if(!saved)return 0;
-
-  // Only hydrate this signed-in user's account copy. Guest data must never be
-  // promoted into the account during login.
-  if(typeof renderCollection==="function")renderCollection();
-  if(typeof updateStats==="function")updateStats();
-  if(typeof updatePokedex==="function")updatePokedex();
-  if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
-  return normalized.length;
-}
-
-async function dexGoDirectAccountCloudHydration(user){
-  if(!dexGoSupabase||!user?.id)return false;
-  const accountStorageKey="dexGoCollection_"+user.id;
-  try{
-    const {data,error}=await dexGoSupabase
-      .from("user_collections")
-      .select("collection,updated_at,visibility")
-      .eq("user_id",user.id)
-      .maybeSingle();
-    if(error){
-      console.error("Dex Go direct account hydration error:",error);
-      return false;
-    }
-    if(!data||!Array.isArray(data.collection)||data.collection.length===0)return false;
-    const normalized=dexGoEnsureCollectionRecordIds(data.collection);
-    dexGoActiveAccountUserId=user.id;
-    dexGoActiveAccountCollection=normalized.map(item=>({...item}));
-    dexGoSafeSetStorage(accountStorageKey,JSON.stringify(normalized));
-    dexGoCollectionVisibility=data.visibility==="public"?"public":"private";
-    dexGoCloudLastSyncedAt=data.updated_at||null;
-    dexGoLastLoadedUserId=user.id;
-    if(typeof renderCollection==="function")renderCollection();
-    if(typeof updateStats==="function")updateStats();
-    if(typeof updatePokedex==="function")updatePokedex();
-    if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
-    dexGoRenderCloudSyncStatus("Cloud collection loaded: "+normalized.length+" Pokémon.");
-    dexGoAccountMessage("Loaded "+normalized.length+" Pokémon from your account automatically.");
-    return true;
-  }catch(error){
-    console.error("Dex Go direct account hydration exception:",error);
-    return false;
-  }
-}
-
 async function dexGoLoadCloudCollectionInternal(){
   if(!dexGoSupabase)return;
   const {data:{session}}=await dexGoSupabase.auth.getSession();
@@ -670,48 +615,6 @@ function dexGoReadRecoverySources(userId){
     }
   });
   return sources;
-}
-
-async function dexGoAutoRecoverCollection(){
-  if(!dexGoIsSignedIn())return false;
-  const userId=window.dexGoCurrentUserId;
-  const recoveryKey="dexGoCollection_recovery_"+userId;
-  let recovery=[];
-  try{
-    const raw=localStorage.getItem(recoveryKey);
-    const parsed=raw?(()=>{try{return JSON.parse(raw);}catch(error){return null;}})():null;
-    recovery=Array.isArray(parsed?.collection)?parsed.collection:[];
-  }catch(error){
-    console.error("Dex Go automatic recovery snapshot error:",error);
-  }
-  if(!recovery.length)return false;
-
-  const current=typeof getCollection==="function"?getCollection():[];
-  const seen=new Set();
-  current.forEach(item=>{
-    const key=dexGoCollectionRecordKey(item)||("raw:"+JSON.stringify(item));
-    seen.add(key);
-  });
-
-  const missing=recovery.filter(item=>{
-    const key=dexGoCollectionRecordKey(item)||("raw:"+JSON.stringify(item));
-    return !seen.has(key);
-  });
-  if(!missing.length)return false;
-
-  const normalized=dexGoEnsureCollectionRecordIds([...current,...missing]);
-  dexGoSafeSetStorage("dexGoCollection_"+userId,JSON.stringify(normalized));
-  const writeResult=await dexGoWriteCloudCollection(normalized);
-  if(!writeResult.ok){
-    dexGoAccountMessage("Recovered "+missing.length+" missing Pokémon on this device. Cloud sync will retry.",true);
-  }else{
-    dexGoAccountMessage("Automatically recovered "+missing.length+" missing Pokémon from your protected backup.");
-  }
-  if(typeof renderCollection==="function")renderCollection();
-  if(typeof updateStats==="function")updateStats();
-  if(typeof updatePokedex==="function")updatePokedex();
-  if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
-  return true;
 }
 
 async function dexGoInspectRecovery(){
