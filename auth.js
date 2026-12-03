@@ -536,24 +536,9 @@ async function dexGoInitAuth(){
   dexGoSetAccountState(initialUser);
   dexGoRenderCloudSyncStatus(initialUser?"Cloud sync is ready.":"Sign in to enable cloud sync.");
   if(initialUser){
-    // Hydrate any already-saved device collection before waiting on Supabase.
-    // This makes existing Pokémon appear immediately when the account opens.
-    dexGoHydrateLocalCollectionForUser(initialUser.id);
-    const hydratedFromCloud=await dexGoDirectAccountCloudHydration(initialUser);
-    if(!hydratedFromCloud){
-      await dexGoLoadCloudCollection();
-    }
-    // Account data must be visible immediately after opening the account.
-    // If an auth/storage timing race left the collection empty, retry the
-    // reconciliation without requiring the user to press a recovery button.
-    setTimeout(async()=>{
-      if(!dexGoIsSignedIn())return;
-      const current=typeof getCollection==="function"?getCollection():[];
-      if(current.length===0){
-        dexGoLastLoadedUserId=null;
-        await dexGoLoadCloudCollection();
-      }
-    },250);
+    // One authoritative path: load the signed-in account from Supabase.
+    // Do not hydrate guest/recovery data or run delayed retries during startup.
+    await dexGoLoadCloudCollection();
   }
   await dexGoLoadPublicCollection();
 
@@ -571,23 +556,10 @@ async function dexGoInitAuth(){
     dexGoRenderCloudSyncStatus(user?"Cloud sync is ready.":"Sign in to enable cloud sync.");
 
     if(user){
-      // Initial session loading is already handled above. Only reload the
-      // collection when the signed-in user actually changes/authenticates again.
+      // Account login/re-authentication uses the same single authoritative
+      // cloud-loading path. Recovery is explicit and never part of login.
       if(_event==="SIGNED_IN"||_event==="USER_UPDATED"){
-        setTimeout(async()=>{
-          // Restore the local account/device copy first, then reconcile with cloud.
-          dexGoHydrateLocalCollectionForUser(user.id);
-          const hydratedFromCloud=await dexGoDirectAccountCloudHydration(user);
-          if(!hydratedFromCloud){
-            await dexGoLoadCloudCollection();
-          }
-          const current=typeof getCollection==="function"?getCollection():[];
-          if(current.length===0){
-            dexGoLastLoadedUserId=null;
-            await dexGoLoadCloudCollection();
-            await dexGoAutoRecoverCollection();
-          }
-        },0);
+        void dexGoLoadCloudCollection();
       }
     }else{
       dexGoLastLoadedUserId=null;
