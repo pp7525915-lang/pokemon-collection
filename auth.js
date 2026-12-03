@@ -850,3 +850,7 @@ async function dexGoRestoreRecovery(){
     !writeResult.ok
   );
 }
+
+window.addEventListener("DOMContentLoaded",function(){
+  void dexGoInitAuth();
+});
