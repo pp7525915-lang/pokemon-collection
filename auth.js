@@ -622,7 +622,6 @@ async function dexGoResetPassword(){
   dexGoAccountMessage("Password reset email sent.");
 }
 
-window.addEventListener("load",dexGoInitAuth);
 
 
 function dexGoCollectionRecordKey(item){
