@@ -255,7 +255,7 @@ async function dexGoLoadCloudCollectionInternal(){
         // Do not write to cloud after a failed cloud read: the device copy
         // may be older than the cloud snapshot. Keep local records visible and
         // wait for a successful cloud read before any reconciliation or upload.
-        dexGoAccountMessage("Cloud load failed, but your "+normalizedLocal.length+" local Pokémon remain visible on this device. Cloud data was not changed.",true);
+        dexGoAccountMessage("Cloud load failed. Your "+normalizedLocal.length+" local Pokémon remain visible on this device; cloud syncing is paused.",true);
         dexGoRenderCloudSyncStatus("Cloud load failed. Local collection preserved.",true);
         return;
       }
@@ -296,10 +296,8 @@ async function dexGoLoadCloudCollectionInternal(){
   }
   // No readable cloud row. Do NOT blindly write an empty local collection,
   // because that can destroy a cloud snapshot when RLS/session state is wrong.
-  const accountLocalCollection=localCollections.find(item=>item.key===accountStorageKey)?.collection;
-  const localCollection=Array.isArray(accountLocalCollection)&&accountLocalCollection.length
-    ?accountLocalCollection
-    :protectedRecovery;
+  const localCollection=localCollections.find(item=>item.key===accountStorageKey)?.collection
+    ||[];
 
   if(localCollection.length){
     const normalizedLocal=dexGoEnsureCollectionRecordIds(localCollection);
