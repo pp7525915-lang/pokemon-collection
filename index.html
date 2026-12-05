@@ -1430,6 +1430,25 @@ pushProto(candidate&&candidate.proto);
 pushProto(candidate&&candidate.asset);
 pushProto(catalogMatch&&catalogMatch.proto);
 pushProto(catalogMatch&&catalogMatch.asset);
+
+// Explicit fallback for the verified Road to Kalos Pikachu costumes.
+// Values are the live PokeMiners addressable asset codes (not costume display names).
+// Keep this species-scoped so these codes can never affect other Pokémon.
+if(speciesId==="25"){
+const directCostumeAssetCodeMap={
+"akari s kerchief":"GOTOUR_2024_B_02",
+"rei s cap":"GOTOUR_2024_B",
+"lucas s hat":"GOTOUR_2024_A",
+"dawn s hat":"GOTOUR_2024_A_02",
+"hilbert s hat":"GOTOUR_2025_A",
+"hilda s hat":"GOTOUR_2025_A_02",
+"nate s visor":"GOTOUR_2025_B",
+"rosa s visor":"GOTOUR_2025_B_02"
+};
+const directAssetCode=directCostumeAssetCodeMap[target];
+if(directAssetCode)pushAddressableCode("f:"+directAssetCode);
+}
+
 ["assetUrl","imageUrl","image","iconUrl","icon","url"].forEach(key=>{
 pushDirectAsset(candidate&&candidate[key]);
 pushDirectAsset(catalogMatch&&catalogMatch[key]);
