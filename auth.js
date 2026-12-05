@@ -296,9 +296,10 @@ async function dexGoLoadCloudCollectionInternal(){
   }
   // No readable cloud row. Do NOT blindly write an empty local collection,
   // because that can destroy a cloud snapshot when RLS/session state is wrong.
-  const localCollection=localCollections.find(item=>item.key===accountStorageKey)?.collection
-    ||protectedRecovery
-    ||[];
+  const accountLocalCollection=localCollections.find(item=>item.key===accountStorageKey)?.collection;
+  const localCollection=Array.isArray(accountLocalCollection)&&accountLocalCollection.length
+    ?accountLocalCollection
+    :protectedRecovery;
 
   if(localCollection.length){
     const normalizedLocal=dexGoEnsureCollectionRecordIds(localCollection);
