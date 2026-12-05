@@ -13,6 +13,8 @@ let dexGoCloudLastSyncedAt = null;
 let dexGoCollectionVisibility = "private";
 let dexGoCloudLoadInFlight = null;
 let dexGoLastLoadedUserId = null;
+// Cloud writes are allowed only after this account's collection read succeeds.
+let dexGoCloudReadReadyUserId = null;
 var dexGoActiveAccountCollection = null;
 var dexGoActiveAccountUserId = null;
 
@@ -113,6 +115,9 @@ async function dexGoWriteCloudCollection(collection){
   if(sessionError)return {ok:false,error:sessionError.message||"Could not read the current session."};
   const user=session?.user;
   if(!user)return {ok:false,error:"No signed-in user."};
+  if(dexGoCloudReadReadyUserId!==user.id){
+    return {ok:false,error:"Cloud collection must be read successfully before writing."};
+  }
   const payload={
     user_id:user.id,
     collection:Array.isArray(collection)?collection:[],
@@ -134,7 +139,7 @@ async function dexGoWriteCloudCollection(collection){
 }
 
 function dexGoQueueCloudSync(collection){
-  if(!dexGoIsSignedIn())return;
+  if(!dexGoIsSignedIn()||dexGoCloudReadReadyUserId!==window.dexGoCurrentUserId)return;
   dexGoCloudSyncQueued=Array.isArray(collection)
     ? dexGoEnsureCollectionRecordIds(collection).map(item=>({...item}))
     : [];
@@ -160,6 +165,7 @@ async function dexGoLoadCloudCollectionInternal(){
   if(!user)return;
 
   const accountStorageKey="dexGoCollection_"+user.id;
+  dexGoCloudReadReadyUserId=null;
 
   const recoveryKey="dexGoCollection_recovery_"+user.id;
   const localCollections=[];
@@ -223,6 +229,10 @@ async function dexGoLoadCloudCollectionInternal(){
 
   if(error){
     console.error("Dex Go cloud load error:",error);
+    dexGoCloudReadReadyUserId=null;
+    clearTimeout(dexGoCloudSyncTimer);
+    dexGoCloudSyncTimer=null;
+    dexGoCloudSyncQueued=null;
 
     // Cloud read failures must never hide a collection that is already on
     // this device. RLS/session timing errors can make the cloud query fail
@@ -231,7 +241,7 @@ async function dexGoLoadCloudCollectionInternal(){
       .filter(item=>item.key===accountStorageKey&&Array.isArray(item.collection)&&item.collection.length>0);
     const localCollection=localCandidates.length
       ? localCandidates[0].collection
-      : [];
+      : protectedRecovery;
 
     if(localCollection.length){
       const normalizedLocal=dexGoEnsureCollectionRecordIds(localCollection);
@@ -255,6 +265,10 @@ async function dexGoLoadCloudCollectionInternal(){
     dexGoRenderCloudSyncStatus("Cloud load failed. Local data preserved.",true);
     return;
   }
+
+  // The read completed successfully, so this account's cloud state is now
+  // authoritative and subsequent writes may proceed.
+  dexGoCloudReadReadyUserId=user.id;
 
   if(data){
     dexGoCollectionVisibility=data.visibility==="public"?"public":"private";
@@ -283,6 +297,7 @@ async function dexGoLoadCloudCollectionInternal(){
   // No readable cloud row. Do NOT blindly write an empty local collection,
   // because that can destroy a cloud snapshot when RLS/session state is wrong.
   const localCollection=localCollections.find(item=>item.key===accountStorageKey)?.collection
+    ||protectedRecovery
     ||[];
 
   if(localCollection.length){
@@ -322,7 +337,8 @@ async function dexGoLoadCloudCollection(){
     dexGoLastLoadedUserId=null;
   }
   const promise=dexGoLoadCloudCollectionInternal().then(result=>{
-    dexGoLastLoadedUserId=user.id;
+    if(dexGoCloudReadReadyUserId===user.id)dexGoLastLoadedUserId=user.id;
+    else dexGoLastLoadedUserId=null;
     return result;
   }).finally(()=>{
     if(dexGoCloudLoadInFlight&&dexGoCloudLoadInFlight.promise===promise)dexGoCloudLoadInFlight=null;
@@ -334,6 +350,11 @@ async function dexGoLoadCloudCollection(){
 async function dexGoSyncNow(){
   if(!dexGoSupabase||!dexGoIsSignedIn()){
     dexGoAccountMessage("Sign in first to sync your collection.",true);
+    return;
+  }
+  await dexGoLoadCloudCollection();
+  if(dexGoCloudReadReadyUserId!==window.dexGoCurrentUserId){
+    dexGoAccountMessage("Cloud could not be verified. Sync was stopped to protect your collection.",true);
     return;
   }
   clearTimeout(dexGoCloudSyncTimer);
@@ -357,6 +378,11 @@ async function dexGoSetCollectionVisibility(value){
     const select=document.getElementById("collectionVisibility");
     if(select)select.value="private";
     dexGoAccountMessage("Sign in to change collection visibility.",true);
+    return;
+  }
+  await dexGoLoadCloudCollection();
+  if(dexGoCloudReadReadyUserId!==window.dexGoCurrentUserId){
+    dexGoAccountMessage("Cloud could not be verified. Visibility was not changed.",true);
     return;
   }
   dexGoCollectionVisibility=value==="public"?"public":"private";
@@ -508,6 +534,7 @@ async function dexGoInitAuth(){
       }
     }else{
       dexGoLastLoadedUserId=null;
+      dexGoCloudReadReadyUserId=null;
       dexGoCloudLoadInFlight=null;
       clearTimeout(dexGoCloudSyncTimer);
       dexGoCloudSyncQueued=null;
@@ -679,6 +706,11 @@ async function dexGoRestoreRecovery(){
   }
 
   const userId=window.dexGoCurrentUserId;
+  await dexGoLoadCloudCollection();
+  if(dexGoCloudReadReadyUserId!==userId){
+    dexGoAccountMessage("Cloud could not be verified. Recovery was stopped to protect your collection.",true);
+    return;
+  }
   const sources=dexGoReadRecoverySources(userId);
   const recoverySources=sources.filter(item=>item.count>0);
   const merged=[];
