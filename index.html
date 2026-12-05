@@ -1482,11 +1482,7 @@ if(url)costumeArtworkCache[cacheKey]=url;
 });
 return costumeArtworkPromiseCache[cacheKey];
 }
-async function updateCostumeArtworkImage(imageElement,pokemon,costume,shiny){
-if(!imageElement||!pokemon||!costume)return;
-const url=await getPokemonGoCostumeArtwork(pokemon,costume,shiny);
-if(url)imageElement.src=url;
-}
+
 
 async function updateFormArtworkImage(imageElement,pokemon,form,shiny){
 if(!imageElement||!pokemon||!form||form==="Normal")return;
@@ -1539,9 +1535,7 @@ if(formUrl&&formUrl!==normal)return formUrl;
 return normal;
 }
 
-async function updateRegionalArtworkImage(imageElement,pokemon,form,shiny){
-return updateFormArtworkImage(imageElement,pokemon,form,shiny);
-}
+
 let pokemonList=[],selectedPokemon=null,editingId=null,pokemonPhotoData="";
 
 const dexGoTeamBuilderCache={};
@@ -4323,11 +4317,7 @@ return fallbackUrl||getPokemonArtwork({...pokemon,shiny:!!shiny});
 return getPokemonArtwork({...pokemon,shiny:!!shiny});
 }
 
-async function updateVariantArtworkImage(imageElement,pokemon,variant,shiny){
-if(!imageElement||!pokemon||!variant||variant==="Normal")return;
-const url=await getVariantArtwork(pokemon,variant,shiny);
-if(url)imageElement.src=url;
-}
+
 
 
 const typeChart={Normal:{weaknesses:["Fighting"],resistances:[]},Fire:{weaknesses:["Water","Ground","Rock"],resistances:["Fire","Grass","Ice","Bug","Steel","Fairy"]},Water:{weaknesses:["Electric","Grass"],resistances:["Fire","Water","Ice","Steel"]},Electric:{weaknesses:["Ground"],resistances:["Electric","Flying","Steel"]},Grass:{weaknesses:["Fire","Ice","Poison","Flying","Bug"],resistances:["Water","Electric","Grass","Ground"]},Ice:{weaknesses:["Fire","Fighting","Rock","Steel"],resistances:["Ice"]},Fighting:{weaknesses:["Flying","Psychic","Fairy"],resistances:["Bug","Rock","Dark"]},Poison:{weaknesses:["Ground","Psychic"],resistances:["Grass","Fighting","Poison","Bug","Fairy"]},Ground:{weaknesses:["Water","Grass","Ice"],resistances:["Poison","Rock"]},Flying:{weaknesses:["Electric","Ice","Rock"],resistances:["Grass","Fighting","Bug"]},Psychic:{weaknesses:["Bug","Ghost","Dark"],resistances:["Fighting","Psychic"]},Bug:{weaknesses:["Fire","Flying","Rock"],resistances:["Grass","Fighting","Ground"]},Rock:{weaknesses:["Water","Grass","Fighting","Ground","Steel"],resistances:["Normal","Fire","Poison","Flying"]},Ghost:{weaknesses:["Ghost","Dark"],resistances:["Poison","Bug"]},Dragon:{weaknesses:["Ice","Dragon","Fairy"],resistances:["Fire","Water","Electric","Grass"]},Dark:{weaknesses:["Fighting","Bug","Fairy"],resistances:["Ghost","Dark"]},Steel:{weaknesses:["Fire","Fighting","Ground"],resistances:["Normal","Grass","Ice","Flying","Psychic","Bug","Rock","Dragon","Steel","Fairy"]},Fairy:{weaknesses:["Poison","Steel"],resistances:["Fighting","Bug","Dark"]}};
@@ -5074,9 +5064,7 @@ bestPokemon=pokemon;
 return bestPokemon;
 }
 
-function findPokemonFromOCR(text){
-return matchStrictPokemonName(text);
-}
+
 
 async function recognizeNameCrop(file,rectRatio,psm){
 return await new Promise(resolve=>{
@@ -5136,11 +5124,7 @@ if(match)return match;
 return matchStrictPokemonName(fallbackText||"");
 }
 
-function extractNumberNearLabel(text,label){
-const pattern=new RegExp(label+"\s*[:#-]?\s*(\d{1,4})","i");
-const match=text.match(pattern);
-return match?Number(match[1]):null;
-}
+
 
 function extractCaughtDateTime(text){
 const normalized=normalizeOCRText(text);
