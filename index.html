@@ -1430,6 +1430,25 @@ pushProto(candidate&&candidate.proto);
 pushProto(candidate&&candidate.asset);
 pushProto(catalogMatch&&catalogMatch.proto);
 pushProto(catalogMatch&&catalogMatch.asset);
+
+// Explicit fallback for the verified Road to Kalos Pikachu costumes.
+// Keys use normalizeCostumeText() output (punctuation becomes spaces).
+// Keep this species-scoped so these proto codes can never affect other Pokémon.
+if(speciesId==="25"){
+const directCostumeProtoMap={
+"akari s kerchief":"AKARI_KERCHIEF",
+"rei s cap":"REI_CAP",
+"lucas s hat":"LUCAS_HAT",
+"dawn s hat":"DAWN_HAT",
+"hilbert s hat":"HILBERT_HAT",
+"hilda s hat":"HILDA_HAT",
+"nate s visor":"NATE_VISOR",
+"rosa s visor":"ROSA_VISOR"
+};
+const directProto=directCostumeProtoMap[target];
+if(directProto)pushProto(speciesName+"_"+directProto);
+}
+
 ["assetUrl","imageUrl","image","iconUrl","icon","url"].forEach(key=>{
 pushDirectAsset(candidate&&candidate[key]);
 pushDirectAsset(catalogMatch&&catalogMatch[key]);
