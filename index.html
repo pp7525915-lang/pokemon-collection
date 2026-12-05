@@ -5414,8 +5414,8 @@ const aliases={
 };
 const found=[];
 Object.keys(aliases).forEach(key=>{
-const escaped=key.replace(/\s+/g,"\s+");
-if(new RegExp("\b"+escaped+"\b","i").test(normalized)&&!found.includes(aliases[key]))found.push(aliases[key]);
+const escaped=key.replace(/\s+/g,"\\s+");
+if(new RegExp("\\b"+escaped+"\\b","i").test(normalized)&&!found.includes(aliases[key]))found.push(aliases[key]);
 });
 return found;
 }
@@ -5426,7 +5426,7 @@ const image=new Image();
 image.onload=function(){
 try{
 const canvas=document.createElement("canvas");
-const maxWidth=1400;
+const maxWidth=1600;
 const scale=Math.min(1,maxWidth/image.naturalWidth);
 canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
 canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
@@ -5434,25 +5434,30 @@ const ctx=canvas.getContext("2d",{willReadFrequently:true});
 ctx.drawImage(image,0,0,canvas.width,canvas.height);
 const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
 
-function pixelAt(x,y){
-const i=(y*canvas.width+x)*4;
-return{r:data[i],g:data[i+1],b:data[i+2]};
-}
-function isIVBarColor(p){
-return p.r>145&&p.r>p.g+35&&p.r>p.b+25&&p.g<215&&p.b<205;
+function isIVBarColor(r,g,b){
+const max=Math.max(r,g,b);
+const min=Math.min(r,g,b);
+const saturation=max===0?0:(max-min)/max;
+return r>=115&&r>g*1.04&&r>b*1.04&&saturation>=0.18;
 }
 
+const minRunWidth=Math.max(10,Math.round(canvas.width*0.018));
+const minRowPixels=Math.max(18,Math.round(canvas.width*0.035));
 const rowCounts=new Array(canvas.height).fill(0);
+
 for(let y=0;y<canvas.height;y++){
 let count=0;
-for(let x=0;x<canvas.width;x++)if(isIVBarColor(pixelAt(x,y)))count++;
+for(let x=0;x<canvas.width;x++){
+const i=(y*canvas.width+x)*4;
+if(isIVBarColor(data[i],data[i+1],data[i+2]))count++;
+}
 rowCounts[y]=count;
 }
 
 const rowGroups=[];
 let groupStart=-1;
 for(let y=0;y<canvas.height;y++){
-if(rowCounts[y]>=50){
+if(rowCounts[y]>=minRowPixels){
 if(groupStart<0)groupStart=y;
 }else if(groupStart>=0){
 if(y-groupStart>=2)rowGroups.push({start:groupStart,end:y-1});
@@ -5465,14 +5470,16 @@ function getRunsForRow(y){
 const runs=[];
 let startX=-1;
 for(let x=0;x<canvas.width;x++){
-if(isIVBarColor(pixelAt(x,y))){
+const i=(y*canvas.width+x)*4;
+const active=isIVBarColor(data[i],data[i+1],data[i+2]);
+if(active){
 if(startX<0)startX=x;
 }else if(startX>=0){
-if(x-startX>=18)runs.push({x0:startX,x1:x-1,width:x-startX,center:(startX+x-1)/2});
+if(x-startX>=minRunWidth)runs.push({x0:startX,x1:x-1,width:x-startX,center:(startX+x-1)/2});
 startX=-1;
 }
 }
-if(startX>=0&&canvas.width-startX>=18){
+if(startX>=0&&canvas.width-startX>=minRunWidth){
 runs.push({x0:startX,x1:canvas.width-1,width:canvas.width-startX,center:(startX+canvas.width-1)/2});
 }
 return runs;
@@ -5484,7 +5491,15 @@ for(let y=group.start+1;y<=group.end;y++){
 if(rowCounts[y]>rowCounts[bestRow])bestRow=y;
 }
 return{...group,y:bestRow,runs:getRunsForRow(bestRow)};
-}).filter(item=>item.runs.length>=3);
+}).filter(item=>item.runs.length>=1);
+
+function chooseBarRun(row,reference){
+if(!row.runs.length)return null;
+return row.runs.reduce((best,run)=>{
+const distance=Math.abs(run.center-reference.center);
+return !best||distance<best.distance?{run,distance}:best;
+},null);
+}
 
 let bestSet=null;
 for(let i=0;i<candidates.length-2;i++){
@@ -5493,30 +5508,31 @@ for(let k=j+1;k<candidates.length;k++){
 const rows=[candidates[i],candidates[j],candidates[k]];
 const spacing1=rows[1].y-rows[0].y;
 const spacing2=rows[2].y-rows[1].y;
-if(spacing1<15||spacing1>80||spacing2<15||spacing2>80)continue;
+if(spacing1<10||spacing1>120||spacing2<10||spacing2>120)continue;
+const rowHeight=Math.max(rows[0].end-rows[0].start+1,rows[1].end-rows[1].start+1,rows[2].end-rows[2].start+1);
+if(rowHeight<2||rowHeight>80)continue;
 
-const referenceRuns=rows[0].runs.slice(0,3);
-if(referenceRuns.length<3)continue;
+const reference=rows[0].runs.slice().sort((a,b)=>b.width-a.width)[0];
+if(!reference)continue;
 
 const selected=[];
 let valid=true;
 for(const row of rows){
-const aligned=referenceRuns.map(reference=>{
-return row.runs.reduce((best,run)=>{
-const distance=Math.abs(run.center-reference.center);
-return !best||distance<best.distance?{run,distance}:best;
-},null);
-});
-if(aligned.some(item=>!item||item.distance>15)){valid=false;break;}
-selected.push(aligned.map(item=>item.run));
+const picked=chooseBarRun(row,reference);
+if(!picked||picked.distance>Math.max(25,canvas.width*0.05)){valid=false;break;}
+selected.push(picked.run);
 }
 if(!valid)continue;
 
-const segmentWidths=selected.flat().map(run=>run.width);
-const referenceWidth=segmentWidths.slice().sort((a,b)=>a-b)[Math.floor(segmentWidths.length/2)];
-const totalScore=selected.reduce((sum,runs)=>sum+runs.reduce((s,run)=>s+run.width,0),0);
-const score=totalScore-(Math.abs(spacing1-spacing2)*2);
-if(!bestSet||score>bestSet.score)bestSet={rows,selected,referenceWidth,score};
+const left=Math.min(...selected.map(run=>run.x0));
+const right=Math.max(...selected.map(run=>run.x1));
+const totalWidth=right-left+1;
+if(totalWidth<Math.max(40,canvas.width*0.08))continue;
+
+const centerSpread=Math.max(...selected.map(run=>Math.abs(run.center-reference.center)));
+const widthSpread=Math.max(...selected.map(run=>run.width))-Math.min(...selected.map(run=>run.width));
+const score=(selected.reduce((sum,run)=>sum+run.width,0))-(centerSpread*2)-(widthSpread*0.25)-(Math.abs(spacing1-spacing2)*2);
+if(!bestSet||score>bestSet.score)bestSet={rows,selected,left,right,totalWidth,score};
 }
 }
 }
@@ -5526,12 +5542,13 @@ resolve(null);
 return;
 }
 
-const values=bestSet.selected.map(runs=>{
-const raw=runs.reduce((sum,run)=>sum+run.width,0)/bestSet.referenceWidth*5;
-return Math.max(0,Math.min(15,Math.round(raw)));
+const values=bestSet.selected.map(run=>{
+const filledWidth=Math.max(0,run.x1-bestSet.left+1);
+const ratio=Math.max(0,Math.min(1,filledWidth/bestSet.totalWidth));
+return Math.max(0,Math.min(15,Math.round(ratio*15)));
 });
 
-const confidence=values.length===3&&bestSet.referenceWidth>=25?0.95:0;
+const confidence=bestSet.totalWidth>=Math.max(60,canvas.width*0.1)&&values.length===3?0.9:0;
 if(confidence>=0.75){
 resolve({attack:values[0],defense:values[1],stamina:values[2]});
 return;
@@ -5556,7 +5573,7 @@ enhancedText=await recognizeEnhancedOCR(file);
 if(enhancedText)pokemon=await findPokemonFromImage(file,text+" "+enhancedText);
 }
 const combinedText=enhancedText?text+" "+enhancedText:text;
-const caughtDateTime=extractCaughtDateTime(text);
+const caughtDateTime=extractCaughtDateTime(combinedText);
 const values={cp:null,hp:null};
 const targetedCPHP=await extractCPHPFromImage(file,result);
 if(values.cp===null&&targetedCPHP.cp!==null)values.cp=targetedCPHP.cp;
