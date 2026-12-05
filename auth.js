@@ -242,10 +242,10 @@ async function dexGoLoadCloudCollectionInternal(){
         if(typeof updatePokedex==="function")updatePokedex();
         if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
 
-        // Queue a retry rather than blocking the UI on a temporary cloud/RLS
-        // failure. Local records remain visible immediately.
-        dexGoQueueCloudSync(normalizedLocal);
-        dexGoAccountMessage("Cloud load failed, but your "+normalizedLocal.length+" local Pokémon were restored and kept safe.",true);
+        // Do not write to cloud after a failed cloud read: the device copy
+        // may be older than the cloud snapshot. Keep local records visible and
+        // wait for a successful cloud read before any reconciliation or upload.
+        dexGoAccountMessage("Cloud load failed, but your "+normalizedLocal.length+" local Pokémon remain visible on this device. Cloud data was not changed.",true);
         dexGoRenderCloudSyncStatus("Cloud load failed. Local collection preserved.",true);
         return;
       }
