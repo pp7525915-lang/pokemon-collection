@@ -1432,21 +1432,21 @@ pushProto(catalogMatch&&catalogMatch.proto);
 pushProto(catalogMatch&&catalogMatch.asset);
 
 // Explicit fallback for the verified Road to Kalos Pikachu costumes.
-// Keys use normalizeCostumeText() output (punctuation becomes spaces).
-// Keep this species-scoped so these proto codes can never affect other Pokémon.
+// Values are the live PokeMiners addressable asset codes (not costume display names).
+// Keep this species-scoped so these codes can never affect other Pokémon.
 if(speciesId==="25"){
-const directCostumeProtoMap={
-"akari s kerchief":"AKARI_KERCHIEF",
-"rei s cap":"REI_CAP",
-"lucas s hat":"LUCAS_HAT",
-"dawn s hat":"DAWN_HAT",
-"hilbert s hat":"HILBERT_HAT",
-"hilda s hat":"HILDA_HAT",
-"nate s visor":"NATE_VISOR",
-"rosa s visor":"ROSA_VISOR"
+const directCostumeAssetCodeMap={
+"akari s kerchief":"GOTOUR_2024_B_02",
+"rei s cap":"GOTOUR_2024_B",
+"lucas s hat":"GOTOUR_2024_A",
+"dawn s hat":"GOTOUR_2024_A_02",
+"hilbert s hat":"GOTOUR_2025_A",
+"hilda s hat":"GOTOUR_2025_A_02",
+"nate s visor":"GOTOUR_2025_B",
+"rosa s visor":"GOTOUR_2025_B_02"
 };
-const directProto=directCostumeProtoMap[target];
-if(directProto)pushProto(speciesName+"_"+directProto);
+const directAssetCode=directCostumeAssetCodeMap[target];
+if(directAssetCode)pushAddressableCode("f:"+directAssetCode);
 }
 
 ["assetUrl","imageUrl","image","iconUrl","icon","url"].forEach(key=>{
