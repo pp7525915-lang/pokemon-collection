@@ -1044,7 +1044,7 @@ const regionalArtworkCache={};
 const regionalArtworkPromiseCache={};
 
 function isRegionalPokemonGoForm(form){
-return /^(Alolan|Galarian|Hisuian|Paldean)(?:\\b|\\s)/i.test(String(form||"").trim());
+return /^(Alolan|Galarian|Hisuian|Paldean)(?:\b|\s)/i.test(String(form||"").trim());
 }
 
 async function getRegionalArtwork(pokemon,form,shiny){
