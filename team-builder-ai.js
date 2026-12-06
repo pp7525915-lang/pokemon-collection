@@ -81,7 +81,10 @@ function dexGoRankSpeciesIds(record){
 }
 function dexGoFindRank(record, rankings){
   const byId = new Map(rankings.map(item => [String(item.speciesId || "").toLowerCase(), item]));
-  for(const id of dexGoRankSpeciesIds(record)){
+  const ids = dexGoRankSpeciesIds(record);
+  const isMega = /^Mega/.test(String(record.variant || ""));
+  /* Never treat a Mega record as its ordinary base species in a league ranking. */
+  for(const id of (isMega ? ids.slice(0,1) : ids)){
     if(byId.has(id)) return byId.get(id);
   }
   return null;
