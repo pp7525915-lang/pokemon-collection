@@ -2132,6 +2132,8 @@ if(!skipCloudSync&&typeof dexGoQueueCloudSync==="function"){
   }
 }
 if(typeof populateComparisonSelectors==="function")populateComparisonSelectors();
+/* Notify read-only recommendation tools after a successful local collection save. */
+try{window.dispatchEvent(new CustomEvent("dexgo:collection-changed",{detail:{count:normalized.length}}));}catch(error){console.warn("Dex Go collection change notification skipped:",error);}
 }
 
 function exportCollection(){

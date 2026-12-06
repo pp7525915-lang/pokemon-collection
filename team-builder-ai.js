@@ -3,9 +3,18 @@
  * PoGoAPI supplies the currently obtainable move pools and Elite-TM pools.
  */
 const DEX_GO_PVP_RANKING_URLS = {
-  "1500": "https://pvpoke.com/data/rankings/all/overall/rankings-1500.json",
-  "2500": "https://pvpoke.com/data/rankings/all/overall/rankings-2500.json",
-  "10000": "https://pvpoke.com/data/rankings/all/overall/rankings-10000.json"
+  "1500": [
+    "https://pvpoke.com/data/rankings/all/overall/rankings-1500.json",
+    "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/all/overall/rankings-1500.json"
+  ],
+  "2500": [
+    "https://pvpoke.com/data/rankings/all/overall/rankings-2500.json",
+    "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/all/overall/rankings-2500.json"
+  ],
+  "10000": [
+    "https://pvpoke.com/data/rankings/all/overall/rankings-10000.json",
+    "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/all/overall/rankings-10000.json"
+  ]
 };
 const dexGoTeamRankingCache = {};
 const dexGoTeamPokemonCache = {};
@@ -51,19 +60,33 @@ function populateTeamBuilderSelectors(){
     if(result) result.innerHTML = '<div class="team-builder-empty">Add at least three different Pokémon species to build a full GBL team.</div>';
   } else {
     renderTeamBuilder();
+    /* Opening the Team Builder (or refreshing it after a collection change)
+       automatically recalculates the best team from the current owned records. */
+    if(document.getElementById("teamBuilder")?.classList.contains("active")){
+      Promise.resolve().then(()=>autoBuildTeam());
+    }
   }
 }
 async function loadDexGoPvPRankings(cp){
   const key = String(cp);
   if(dexGoTeamRankingCache[key]) return dexGoTeamRankingCache[key];
-  const url = DEX_GO_PVP_RANKING_URLS[key];
-  if(!url) throw new Error("Unsupported GBL format");
-  const response = await fetch(url, {cache:"no-store"});
-  if(!response.ok) throw new Error("PvP ranking data unavailable (HTTP " + response.status + ")");
-  const data = await response.json();
-  if(!Array.isArray(data) || !data.length) throw new Error("PvP ranking data was empty");
-  dexGoTeamRankingCache[key] = data;
-  return data;
+  const urls = DEX_GO_PVP_RANKING_URLS[key];
+  if(!urls) throw new Error("Unsupported GBL format");
+  let lastError = null;
+  for(const url of urls){
+    try{
+      const response = await fetch(url, {cache:"no-store"});
+      if(!response.ok) throw new Error("Ranking source returned HTTP " + response.status);
+      const data = await response.json();
+      if(!Array.isArray(data) || !data.length) throw new Error("Ranking source returned empty data");
+      dexGoTeamRankingCache[key] = data;
+      return data;
+    }catch(error){
+      lastError = error;
+      console.warn("Dex Go PvP ranking source failed; trying backup:", url, error);
+    }
+  }
+  throw new Error("PvP rankings could not be downloaded from either source. Check your internet connection or try again later. " + (lastError?.message || ""));
 }
 function dexGoRankSpeciesIds(record){
   const base = String(record.pokemonName || record.name || "").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
@@ -268,6 +291,17 @@ async function autoBuildTeam(){
     if(button){button.disabled=false;button.textContent="✨ Build Best Team";}
   }
 }
+let dexGoTeamBuilderCollectionChangeTimer = null;
+window.addEventListener("dexgo:collection-changed",function(){
+  /* Do not rebuild while the user is elsewhere; the next Team Builder open
+     always reads the latest collection and recalculates automatically. */
+  if(!document.getElementById("teamBuilder")?.classList.contains("active")) return;
+  if(dexGoTeamBuilderCollectionChangeTimer) clearTimeout(dexGoTeamBuilderCollectionChangeTimer);
+  dexGoTeamBuilderCollectionChangeTimer=setTimeout(function(){
+    dexGoTeamBuilderCollectionChangeTimer=null;
+    populateTeamBuilderSelectors();
+  },180);
+});
 document.getElementById("teamBuilderLeague")?.addEventListener("change",function(){
   populateTeamBuilderSelectors();
 });
