@@ -1669,11 +1669,11 @@ const rows=Array.isArray(movesDatabaseData)?movesDatabaseData:[];
 const filtered=rows.filter(item=>{
 if(selectedPokemon&&String(item.pokemon_id)!==selectedPokemon)return false;
 if(!query)return true;
-return [...(item.fast_moves||[]),...(item.charged_moves||[]),...(item.elite_fast_moves||[]),...(item.elite_charged_moves||[])].some(move=>String(move).toLowerCase().includes(query));
+return [...(item.fast_moves||[]),...(item.charged_moves||[]),...(item.elite_fast_moves||[]),...(item.elite_charged_moves||[]),...(item.pvp_recommended_fast_moves||[]),...(item.pvp_recommended_charged_moves||[])].some(move=>String(move).toLowerCase().includes(query));
 }).filter(item=>{
 if(!selectedType)return true;
-if(selectedType==="fast")return (item.fast_moves||[]).length||(item.elite_fast_moves||[]).length;
-return (item.charged_moves||[]).length||(item.elite_charged_moves||[]).length;
+if(selectedType==="fast")return (item.fast_moves||[]).length||(item.elite_fast_moves||[]).length||(item.pvp_recommended_fast_moves||[]).length;
+return (item.charged_moves||[]).length||(item.elite_charged_moves||[]).length||(item.pvp_recommended_charged_moves||[]).length;
 });
 if(!filtered.length){
 result.innerHTML='<div class="moves-database-empty">No Pokémon or moves match your filters.</div>';
@@ -1687,8 +1687,12 @@ const fast=[...(item.fast_moves||[]),...(item.elite_fast_moves||[]).map(move=>mo
 const charged=[...(item.charged_moves||[]),...(item.elite_charged_moves||[]).map(move=>move+" (Elite TM)")].filter(move=>!query||String(move).toLowerCase().includes(query));
 const visibleFast=selectedType==="charged"?[]:fast;
 const visibleCharged=selectedType==="fast"?[]:charged;
-const renderGroup=(title,moves)=>moves.length?'<div class="moves-database-group"><div class="moves-database-group-title">'+title+' · '+moves.length+'</div><div>'+moves.map(move=>'<span class="moves-database-chip">'+move+'</span>').join("")+'</div></div>':"";
-return '<div class="moves-database-card"><h3>'+name+'</h3><div class="moves-database-meta">#'+String(item.pokemon_id).padStart(3,"0")+' · '+form+'</div>'+renderGroup("Fast Moves",visibleFast)+renderGroup("Charged Moves",visibleCharged)+'</div>';
+const pvpFast=(item.pvp_recommended_fast_moves||[]).filter(move=>!query||String(move).toLowerCase().includes(query));
+const pvpCharged=(item.pvp_recommended_charged_moves||[]).filter(move=>!query||String(move).toLowerCase().includes(query));
+const visiblePvpFast=selectedType==="charged"?[]:pvpFast;
+const visiblePvpCharged=selectedType==="fast"?[]:pvpCharged;
+const renderGroup=(title,moves)=>moves.length?'<div class="moves-database-group"><div class="moves-database-group-title">'+title+' · '+moves.length+'</div><div>'+moves.map(move=>'<span class="moves-database-chip">'+escapeHtml(move)+'</span>').join("")+'</div></div>':"";
+return '<div class="moves-database-card"><h3>'+name+'</h3><div class="moves-database-meta">#'+String(item.pokemon_id).padStart(3,"0")+' · '+form+'</div>'+renderGroup("Fast Moves",visibleFast)+renderGroup("Charged Moves",visibleCharged)+renderGroup("PvP Fast Move Picks",visiblePvpFast)+renderGroup("PvP Charged Move Picks",visiblePvpCharged)+'</div>';
 }).join("");
 if(filtered.length>100){
 result.innerHTML+='<div class="moves-database-empty">Showing the first 100 matching entries. Use the filters to narrow the list.</div>';
@@ -1707,6 +1711,25 @@ const data=await loadPokemonGoMovesData();
 if(requestToken!==movesDatabaseRequestToken)return;
 movesDatabaseData=data;
 if(!data.length){status.textContent="Move data could not be loaded. Check your connection and reopen Moves Database to retry." ;result.innerHTML='<div class="moves-database-empty">The move source did not return data. Dex Go has not treated this as an empty move list; try again when the connection is available.</div>';return;}
+let pvpSuggestionCount=0;
+try{
+const rankingSets=await Promise.all([1500,2500,10000].map(async cp=>({cp,rows:await loadDexGoPvPRankings(cp).catch(()=>[])})));
+data.forEach(item=>{
+const pokemon=pokemonList.find(entry=>Number(entry.id)===Number(item.pokemon_id));
+const record={pokemonId:item.pokemon_id,pokemonName:pokemon?.name||item.pokemon_name,form:item.form||"Normal",variant:"Normal"};
+item.pvp_recommended_fast_moves=[];item.pvp_recommended_charged_moves=[];
+rankingSets.forEach(set=>{
+const rank=dexGoFindRank(record,set.rows);
+const recommendations=dexGoGetRecommendedMoves(record,rank,data);
+recommendations.forEach(move=>{
+const league=set.cp===1500?"Great":set.cp===2500?"Ultra":"Master";
+const label=move.name+" · "+league+" · "+move.availability;
+if(move.kind==="Fast Move")item.pvp_recommended_fast_moves.push(label);else item.pvp_recommended_charged_moves.push(label);
+pvpSuggestionCount++;
+});
+});
+});
+}catch(error){console.warn("Dex Go PvP move database enrichment unavailable:",error);}
 const previous=String(pokemonFilter.value||"");
 const ids=[...new Set(data.map(item=>Number(item.pokemon_id)).filter(Boolean))].sort((a,b)=>a-b);
 pokemonFilter.innerHTML='<option value="">All Pokémon</option>'+ids.map(id=>{
@@ -1714,7 +1737,7 @@ const pokemon=pokemonList.find(p=>Number(p.id)===id);
 return '<option value="'+id+'">#'+String(id).padStart(3,"0")+' '+formatPokemonName(pokemon?.name||("pokemon-"+id))+'</option>';
 }).join("");
 if(ids.map(String).includes(previous))pokemonFilter.value=previous;
-status.textContent=data.length+" Pokémon move entries loaded from the current Pokémon GO move data.";
+status.textContent=data.length+" Pokémon move entries loaded; "+pvpSuggestionCount+" league-based PvP move recommendations added where ranking data was available.";
 renderMovesDatabase();
 }
 

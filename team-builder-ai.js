@@ -29,8 +29,7 @@ function getTeamBuilderRecordLabel(item){
 function populateTeamBuilderSelectors(){
   const selects = ["teamBuilderPokemonA","teamBuilderPokemonB","teamBuilderPokemonC"].map(id => document.getElementById(id));
   if(selects.some(el => !el)) return;
-  const cpCap = getTeamBuilderLeagueCap();
-  const records = getTeamBuilderOwnedRecords().filter(item => cpCap === 10000 || (Number(item.cp) > 0 && Number(item.cp) <= cpCap));
+  const records = getTeamBuilderOwnedRecords();
   if(!records.length){
     selects.forEach(el => {el.innerHTML = '<option value="">No Pokémon in My Pokémon</option>'; el.disabled = true;});
     const result = document.getElementById("teamBuilderResult");
@@ -82,10 +81,7 @@ function dexGoRankSpeciesIds(record){
 }
 function dexGoFindRank(record, rankings){
   const byId = new Map(rankings.map(item => [String(item.speciesId || "").toLowerCase(), item]));
-  const ids = dexGoRankSpeciesIds(record);
-  const isMega = /^Mega/.test(String(record.variant || ""));
-  /* Never treat a Mega record as its ordinary base species in a league ranking. */
-  for(const id of (isMega ? ids.slice(0,1) : ids)){
+  for(const id of dexGoRankSpeciesIds(record)){
     if(byId.has(id)) return byId.get(id);
   }
   return null;
@@ -219,7 +215,7 @@ async function autoBuildTeam(){
   if(!result || selects.some(el => !el)) return;
   const cp = getTeamBuilderLeagueCap();
   const cap = cp === 10000 ? Infinity : cp;
-  const eligible = getTeamBuilderOwnedRecords().filter(item => cp === 10000 || (Number(item.cp) > 0 && Number(item.cp) <= cap));
+  const eligible = getTeamBuilderOwnedRecords().filter(item => Number(item.cp) > 0 && Number(item.cp) <= cap);
   const uniqueSpecies = new Set(eligible.map(item => Number(item.pokemonId)));
   if(uniqueSpecies.size < 3){
     result.innerHTML = '<div class="team-builder-empty">You need at least three different Pokémon in My Pokémon with CP recorded and eligible for this league. No collection data was changed.</div>';
