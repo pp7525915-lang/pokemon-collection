@@ -60,6 +60,11 @@ function populateTeamBuilderSelectors(){
     if(result) result.innerHTML = '<div class="team-builder-empty">Add at least three different Pokémon species to build a full GBL team.</div>';
   } else {
     renderTeamBuilder();
+    /* Opening the Team Builder (or refreshing it after a collection change)
+       automatically recalculates the best team from the current owned records. */
+    if(document.getElementById("teamBuilder")?.classList.contains("active")){
+      Promise.resolve().then(()=>autoBuildTeam());
+    }
   }
 }
 async function loadDexGoPvPRankings(cp){
@@ -286,6 +291,17 @@ async function autoBuildTeam(){
     if(button){button.disabled=false;button.textContent="✨ Build Best Team";}
   }
 }
+let dexGoTeamBuilderCollectionChangeTimer = null;
+window.addEventListener("dexgo:collection-changed",function(){
+  /* Do not rebuild while the user is elsewhere; the next Team Builder open
+     always reads the latest collection and recalculates automatically. */
+  if(!document.getElementById("teamBuilder")?.classList.contains("active")) return;
+  if(dexGoTeamBuilderCollectionChangeTimer) clearTimeout(dexGoTeamBuilderCollectionChangeTimer);
+  dexGoTeamBuilderCollectionChangeTimer=setTimeout(function(){
+    dexGoTeamBuilderCollectionChangeTimer=null;
+    populateTeamBuilderSelectors();
+  },180);
+});
 document.getElementById("teamBuilderLeague")?.addEventListener("change",function(){
   populateTeamBuilderSelectors();
 });
