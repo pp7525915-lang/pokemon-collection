@@ -159,11 +159,29 @@ function render(){
         status.textContent=item.status==="candidate"?"Transfer candidate":item.status==="keep"?"Keep":"Review";
         const details=document.createElement("div");
         details.className="dga-details";
-        const label=document.createElement("strong");
+        const identity=document.createElement("div");
+        identity.className="dga-identity";
+        const artwork=document.createElement("img");
+        artwork.className="dga-artwork";
+        artwork.alt=item.name;
+        artwork.loading="lazy";
+        artwork.src=item.record.photo||((typeof window.getPokemonArtwork==="function")?window.getPokemonArtwork(item.record):"");
+        if(typeof window.getPreferredPokemonArtwork==="function"){
+          Promise.resolve(window.getPreferredPokemonArtwork(item.record)).then(url=>{
+            if(url&&artwork.isConnected)artwork.src=url;
+          }).catch(()=>{});
+        }
+        const identityText=document.createElement("div");
+        identityText.className="dga-identity-text";
+        const name=document.createElement("strong");
+        name.textContent=item.name;
+        const label=document.createElement("span");
         label.textContent=recordLabel(item.record);
+        identityText.append(name,label);
+        identity.append(artwork,identityText);
         const why=document.createElement("small");
         why.textContent=item.why;
-        details.append(label,why);
+        details.append(identity,why);
         row.append(status,details);
         section.appendChild(row);
       });
@@ -201,9 +219,10 @@ function install(){
       .dga-row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--border,#e5e7eb)}
       .dga-badge{flex:0 0 118px;text-align:center;border-radius:20px;padding:5px 7px;font-size:11px;font-weight:700}
       .dga-badge.keep{background:#dcfce7;color:#166534}.dga-badge.review{background:#fef3c7;color:#92400e}.dga-badge.candidate{background:#fee2e2;color:#991b1b}
-      .dga-details{min-width:0;display:grid;gap:3px}.dga-details small{color:var(--muted,#64748b);line-height:1.4}
+      .dga-details{min-width:0;display:grid;gap:5px;flex:1}.dga-details small{color:var(--muted,#64748b);line-height:1.4}
+      .dga-identity{display:flex;align-items:center;gap:9px;min-width:0}.dga-artwork{width:54px;height:54px;object-fit:contain;flex:0 0 54px;background:var(--surface-soft,#f8fafc);border-radius:10px}.dga-identity-text{min-width:0;display:grid;gap:3px}.dga-identity-text strong{overflow-wrap:anywhere}.dga-identity-text span{font-size:12px;color:var(--muted,#64748b)}
       .dga-note,.dga-empty{padding:10px;border-radius:9px;background:var(--surface,#fff)}
-      @media(max-width:480px){.dga-row{gap:7px}.dga-badge{flex-basis:104px;font-size:10px}}
+      @media(max-width:480px){.dga-row{gap:7px}.dga-badge{flex-basis:104px;font-size:10px}.dga-artwork{width:46px;height:46px;flex-basis:46px}}
     `;
     document.head.appendChild(style);
   }
