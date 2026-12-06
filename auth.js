@@ -597,26 +597,74 @@ async function dexGoResetPassword(){
 
 function dexGoCollectionRecordKey(item){
   if(!item||typeof item!=="object")return null;
-  // Generated local record IDs are not portable across cloud/recovery copies.
-  // Use the Pokémon record fields for reconciliation so the same catch is not
-  // duplicated just because it received a different UUID on another copy.
-  const pokemonId=Number(item.pokemonId);
+  const id=item.id!=null?String(item.id).trim():"";
+  return id?"id|"+id:null;
+}
+
+function dexGoLegacyRecoveryFingerprint(item){
+  if(!item||typeof item!=="object")return null;
+  const rawPokemonId=item.pokemonId;
+  const hasPokemonId=rawPokemonId!=null&&String(rawPokemonId).trim()!=="";
+  const pokemonId=hasPokemonId?Number(rawPokemonId):NaN;
   const name=String(item.name||"").trim().toLowerCase();
-  const form=String(item.form||item.variant||"").trim().toLowerCase();
+  if(!Number.isFinite(pokemonId)&&!name)return null;
+  const form=String(item.form||"").trim().toLowerCase();
+  const variant=String(item.variant||"").trim().toLowerCase();
   const costume=String(item.costume||"").trim().toLowerCase();
+  const event=String(item.event||"").trim().toLowerCase();
   const caughtDate=String(item.caughtDate||"").trim();
-  const cp=item.cp!=null?String(item.cp):"";
-  const iv=item.ivPercent!=null?String(item.ivPercent):"";
+  const caughtPlace=String(item.caughtPlace||"").trim().toLowerCase();
   const shiny=item.shiny?"1":"0";
   const lucky=item.lucky?"1":"0";
   const shadow=item.shadow?"1":"0";
   const purified=item.purified?"1":"0";
   const gender=String(item.gender||"").trim().toLowerCase();
-  return ["p",Number.isFinite(pokemonId)?pokemonId:name,form,costume,caughtDate,cp,iv,shiny,lucky,shadow,purified,gender].join("|");
+  // CP and IV are intentionally excluded because users can edit them.
+  // Form and variant are separate because a record can carry both fields.
+  return ["legacy",Number.isFinite(pokemonId)?pokemonId:name,form,variant,costume,event,caughtDate,caughtPlace,shiny,lucky,shadow,purified,gender].join("|");
 }
 
 function dexGoRecoveryRecordKey(item){
   return dexGoCollectionRecordKey(item);
+}
+
+function dexGoMergeRecoveryCollections(sources){
+  const merged=[];
+  const seenIds=new Set();
+  (Array.isArray(sources)?sources:[]).forEach(source=>{
+    const collection=Array.isArray(source?.collection)?source.collection:[];
+    const incomingFingerprintCounts=new Map();
+    collection.forEach(item=>{
+      if(!item||typeof item!=="object"||dexGoCollectionRecordKey(item))return;
+      const fingerprint=dexGoLegacyRecoveryFingerprint(item);
+      if(fingerprint)incomingFingerprintCounts.set(fingerprint,(incomingFingerprintCounts.get(fingerprint)||0)+1);
+    });
+    const existingFingerprintCounts=new Map();
+    merged.forEach(item=>{
+      if(!item||typeof item!=="object"||dexGoCollectionRecordKey(item))return;
+      const fingerprint=dexGoLegacyRecoveryFingerprint(item);
+      if(fingerprint)existingFingerprintCounts.set(fingerprint,(existingFingerprintCounts.get(fingerprint)||0)+1);
+    });
+    collection.forEach(item=>{
+      if(!item||typeof item!=="object")return;
+      const idKey=dexGoCollectionRecordKey(item);
+      if(idKey){
+        if(seenIds.has(idKey))return;
+        seenIds.add(idKey);
+        merged.push(item);
+        return;
+      }
+      const fingerprint=dexGoLegacyRecoveryFingerprint(item);
+      const isUniqueInBothSources=fingerprint
+        &&incomingFingerprintCounts.get(fingerprint)===1
+        &&existingFingerprintCounts.get(fingerprint)===1;
+      // Only reconcile ID-less legacy copies when the match is one-to-one.
+      // Ambiguous matches are retained rather than risking loss of a catch.
+      if(isUniqueInBothSources)return;
+      merged.push(item);
+    });
+  });
+  return merged;
 }
 
 function dexGoReadRecoverySources(userId){
@@ -712,18 +760,7 @@ async function dexGoRestoreRecovery(){
   }
   const sources=dexGoReadRecoverySources(userId);
   const recoverySources=sources.filter(item=>item.count>0);
-  const merged=[];
-  const seen=new Set();
-
-  recoverySources.forEach(source=>{
-    source.collection.forEach(item=>{
-      if(!item||typeof item!=="object")return;
-      const key=dexGoRecoveryRecordKey(item)||("raw:"+JSON.stringify(item));
-      if(seen.has(key))return;
-      seen.add(key);
-      merged.push(item);
-    });
-  });
+  const merged=dexGoMergeRecoveryCollections(recoverySources);
 
   // If the device snapshot is unavailable, try the account cloud row directly.
   // Recovery should not depend on the user pressing Check Missing Pokémon first.
@@ -735,13 +772,7 @@ async function dexGoRestoreRecovery(){
         .eq("user_id",userId)
         .maybeSingle();
       if(!error&&Array.isArray(data?.collection)){
-        data.collection.forEach(item=>{
-          if(!item||typeof item!=="object")return;
-          const key=dexGoRecoveryRecordKey(item)||("raw:"+JSON.stringify(item));
-          if(seen.has(key))return;
-          seen.add(key);
-          merged.push(item);
-        });
+        merged.push(...dexGoMergeRecoveryCollections([{collection:data.collection}]));
       }
     }catch(error){
       console.error("Dex Go cloud recovery read error:",error);
