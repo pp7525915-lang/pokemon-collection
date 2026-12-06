@@ -1043,6 +1043,10 @@ return artworkBase+encodeURIComponent(normalizedId)+".png";
 const regionalArtworkCache={};
 const regionalArtworkPromiseCache={};
 
+function isRegionalPokemonGoForm(form){
+return /^(Alolan|Galarian|Hisuian|Paldean)(?:\\b|\\s)/i.test(String(form||"").trim());
+}
+
 async function getRegionalArtwork(pokemon,form,shiny){
 if(!pokemon||!form||form==="Normal")return getPokemonArtwork({...pokemon,shiny:!!shiny});
 const cacheKey=String(pokemon.pokemonId||pokemon.id)+"|"+form+"|"+(shiny?"shiny":"normal");
@@ -1493,7 +1497,7 @@ if(url)imageElement.src=url;
 
 async function updateFormArtworkImage(imageElement,pokemon,form,shiny){
 if(!imageElement||!pokemon||!form||form==="Normal")return;
-const url=await getPokemonGoFormArtwork(pokemon,form,shiny);
+const url=isRegionalPokemonGoForm(form)?await getRegionalArtwork(pokemon,form,shiny):await getPokemonGoFormArtwork(pokemon,form,shiny);
 if(url)imageElement.src=url;
 }
 
@@ -1512,7 +1516,7 @@ if(variantUrl&&variantUrl!==shinyNormal)return variantUrl;
 }
 
 if(pokemon&&pokemon.form&&pokemon.form!=="Normal"){
-const formUrl=await getPokemonGoFormArtwork(shinyPokemon,pokemon.form,true);
+const formUrl=isRegionalPokemonGoForm(pokemon.form)?await getRegionalArtwork(shinyPokemon,pokemon.form,true):await getPokemonGoFormArtwork(shinyPokemon,pokemon.form,true);
 if(formUrl&&formUrl!==shinyNormal)return formUrl;
 }
 
@@ -1535,7 +1539,7 @@ if(variantUrl&&variantUrl!==normal)return variantUrl;
 }
 
 if(pokemon&&pokemon.form&&pokemon.form!=="Normal"){
-const formUrl=await getPokemonGoFormArtwork(pokemon,pokemon.form,false);
+const formUrl=isRegionalPokemonGoForm(pokemon.form)?await getRegionalArtwork(pokemon,pokemon.form,false):await getPokemonGoFormArtwork(pokemon,pokemon.form,false);
 if(formUrl&&formUrl!==normal)return formUrl;
 }
 
@@ -1543,7 +1547,9 @@ return normal;
 }
 
 async function updateRegionalArtworkImage(imageElement,pokemon,form,shiny){
-return updateFormArtworkImage(imageElement,pokemon,form,shiny);
+if(!imageElement||!pokemon||!form||form==="Normal")return;
+const url=await getRegionalArtwork(pokemon,form,shiny);
+if(url)imageElement.src=url;
 }
 let pokemonList=[],selectedPokemon=null,editingId=null,pokemonPhotoData="";
 
