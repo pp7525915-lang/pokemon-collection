@@ -576,6 +576,8 @@ main{max-width:1200px;padding:20px}
 <div class="panel">
 <div class="section-heading"><div><span class="home-kicker">GO Battle League</span><h2>🥊 GBL Team Builder</h2><p>Build a 3-Pokémon team from your My Pokémon collection and check shared weaknesses and type coverage.</p></div></div>
 <div class="team-builder-tools">
+<div class="team-builder-select"><label for="teamBuilderLeague">Battle format</label><select id="teamBuilderLeague"><option value="1500">Great League · 1500 CP</option><option value="2500">Ultra League · 2500 CP</option><option value="10000">Master League · No CP cap</option></select></div>
+<div class="team-builder-select"><label>&nbsp;</label><button type="button" class="primary-btn" id="teamBuilderAutoBuildBtn" onclick="autoBuildTeam()">✨ Build Best Team</button></div>
 <div class="team-builder-select"><label for="teamBuilderPokemonA">Lead Pokémon</label><select id="teamBuilderPokemonA"></select></div>
 <div class="team-builder-select"><label for="teamBuilderPokemonB">Safe Swap</label><select id="teamBuilderPokemonB"></select></div>
 <div class="team-builder-select"><label for="teamBuilderPokemonC">Closer</label><select id="teamBuilderPokemonC"></select></div>
@@ -739,6 +741,7 @@ main{max-width:1200px;padding:20px}
 <label for="pokemonType">Type</label><input id="pokemonType" type="text" placeholder="Auto-detected from Pokémon" readonly>
 <label for="pokemonForm">Form</label><select id="pokemonForm"><option value="Normal">Normal Form</option></select>
 <label for="pokemonVariant">Variant</label><select id="pokemonVariant"><option value="Normal">Normal Variant</option><option value="Shadow">🌑 Shadow</option><option value="Purified">✨ Purified</option><option value="Dynamax">🔴 Dynamax</option><option value="Gigantamax">🔴 Gigantamax</option></select>
+<label for="canMegaEvolve">Mega Evolution</label><select id="canMegaEvolve" disabled><option value="false">Not Mega eligible</option><option value="true">Can Mega Evolve</option></select><small class="costume-help">Dex Go detects Mega-capable species. This records eligibility separately from the selected Mega form.</small>
 </div>
 </div>
 </div>
@@ -1666,11 +1669,11 @@ const rows=Array.isArray(movesDatabaseData)?movesDatabaseData:[];
 const filtered=rows.filter(item=>{
 if(selectedPokemon&&String(item.pokemon_id)!==selectedPokemon)return false;
 if(!query)return true;
-return [...(item.fast_moves||[]),...(item.charged_moves||[]),...(item.elite_fast_moves||[]),...(item.elite_charged_moves||[])].some(move=>String(move).toLowerCase().includes(query));
+return [...(item.fast_moves||[]),...(item.charged_moves||[]),...(item.elite_fast_moves||[]),...(item.elite_charged_moves||[]),...(item.pvp_recommended_fast_moves||[]),...(item.pvp_recommended_charged_moves||[])].some(move=>String(move).toLowerCase().includes(query));
 }).filter(item=>{
 if(!selectedType)return true;
-if(selectedType==="fast")return (item.fast_moves||[]).length||(item.elite_fast_moves||[]).length;
-return (item.charged_moves||[]).length||(item.elite_charged_moves||[]).length;
+if(selectedType==="fast")return (item.fast_moves||[]).length||(item.elite_fast_moves||[]).length||(item.pvp_recommended_fast_moves||[]).length;
+return (item.charged_moves||[]).length||(item.elite_charged_moves||[]).length||(item.pvp_recommended_charged_moves||[]).length;
 });
 if(!filtered.length){
 result.innerHTML='<div class="moves-database-empty">No Pokémon or moves match your filters.</div>';
@@ -1684,8 +1687,12 @@ const fast=[...(item.fast_moves||[]),...(item.elite_fast_moves||[]).map(move=>mo
 const charged=[...(item.charged_moves||[]),...(item.elite_charged_moves||[]).map(move=>move+" (Elite TM)")].filter(move=>!query||String(move).toLowerCase().includes(query));
 const visibleFast=selectedType==="charged"?[]:fast;
 const visibleCharged=selectedType==="fast"?[]:charged;
-const renderGroup=(title,moves)=>moves.length?'<div class="moves-database-group"><div class="moves-database-group-title">'+title+' · '+moves.length+'</div><div>'+moves.map(move=>'<span class="moves-database-chip">'+move+'</span>').join("")+'</div></div>':"";
-return '<div class="moves-database-card"><h3>'+name+'</h3><div class="moves-database-meta">#'+String(item.pokemon_id).padStart(3,"0")+' · '+form+'</div>'+renderGroup("Fast Moves",visibleFast)+renderGroup("Charged Moves",visibleCharged)+'</div>';
+const pvpFast=(item.pvp_recommended_fast_moves||[]).filter(move=>!query||String(move).toLowerCase().includes(query));
+const pvpCharged=(item.pvp_recommended_charged_moves||[]).filter(move=>!query||String(move).toLowerCase().includes(query));
+const visiblePvpFast=selectedType==="charged"?[]:pvpFast;
+const visiblePvpCharged=selectedType==="fast"?[]:pvpCharged;
+const renderGroup=(title,moves)=>moves.length?'<div class="moves-database-group"><div class="moves-database-group-title">'+title+' · '+moves.length+'</div><div>'+moves.map(move=>'<span class="moves-database-chip">'+escapeHtml(move)+'</span>').join("")+'</div></div>':"";
+return '<div class="moves-database-card"><h3>'+name+'</h3><div class="moves-database-meta">#'+String(item.pokemon_id).padStart(3,"0")+' · '+form+'</div>'+renderGroup("Fast Moves",visibleFast)+renderGroup("Charged Moves",visibleCharged)+renderGroup("PvP Fast Move Picks",visiblePvpFast)+renderGroup("PvP Charged Move Picks",visiblePvpCharged)+'</div>';
 }).join("");
 if(filtered.length>100){
 result.innerHTML+='<div class="moves-database-empty">Showing the first 100 matching entries. Use the filters to narrow the list.</div>';
@@ -1703,6 +1710,26 @@ status.textContent="Loading move data...";
 const data=await loadPokemonGoMovesData();
 if(requestToken!==movesDatabaseRequestToken)return;
 movesDatabaseData=data;
+if(!data.length){status.textContent="Move data could not be loaded. Check your connection and reopen Moves Database to retry." ;result.innerHTML='<div class="moves-database-empty">The move source did not return data. Dex Go has not treated this as an empty move list; try again when the connection is available.</div>';return;}
+let pvpSuggestionCount=0;
+try{
+const rankingSets=await Promise.all([1500,2500,10000].map(async cp=>({cp,rows:await loadDexGoPvPRankings(cp).catch(()=>[])})));
+data.forEach(item=>{
+const pokemon=pokemonList.find(entry=>Number(entry.id)===Number(item.pokemon_id));
+const record={pokemonId:item.pokemon_id,pokemonName:pokemon?.name||item.pokemon_name,form:item.form||"Normal",variant:"Normal"};
+item.pvp_recommended_fast_moves=[];item.pvp_recommended_charged_moves=[];
+rankingSets.forEach(set=>{
+const rank=dexGoFindRank(record,set.rows);
+const recommendations=dexGoGetRecommendedMoves(record,rank,data);
+recommendations.forEach(move=>{
+const league=set.cp===1500?"Great":set.cp===2500?"Ultra":"Master";
+const label=move.name+" · "+league+" · "+move.availability;
+if(move.kind==="Fast Move")item.pvp_recommended_fast_moves.push(label);else item.pvp_recommended_charged_moves.push(label);
+pvpSuggestionCount++;
+});
+});
+});
+}catch(error){console.warn("Dex Go PvP move database enrichment unavailable:",error);}
 const previous=String(pokemonFilter.value||"");
 const ids=[...new Set(data.map(item=>Number(item.pokemon_id)).filter(Boolean))].sort((a,b)=>a-b);
 pokemonFilter.innerHTML='<option value="">All Pokémon</option>'+ids.map(id=>{
@@ -1710,7 +1737,7 @@ const pokemon=pokemonList.find(p=>Number(p.id)===id);
 return '<option value="'+id+'">#'+String(id).padStart(3,"0")+' '+formatPokemonName(pokemon?.name||("pokemon-"+id))+'</option>';
 }).join("");
 if(ids.map(String).includes(previous))pokemonFilter.value=previous;
-status.textContent=data.length+" Pokémon move entries loaded from the current Pokémon GO move data.";
+status.textContent=data.length+" Pokémon move entries loaded; "+pvpSuggestionCount+" league-based PvP move recommendations added where ranking data was available.";
 renderMovesDatabase();
 }
 
@@ -2242,7 +2269,7 @@ const attack=limitIV(document.getElementById("attackIV").value);
 const defense=limitIV(document.getElementById("defenseIV").value);
 const stamina=limitIV(document.getElementById("staminaIV").value);
 const pokemon={
-id:editingId||Date.now(),pokemonId:selectedPokemon.id,name:selectedPokemon.name,
+id:editingId||Date.now(),pokemonId:selectedPokemon.id,name:selectedPokemon.name,canMegaEvolve:document.getElementById("canMegaEvolve")?.value==="true",
 cp:document.getElementById("cp").value,hp:document.getElementById("hp").value,
 fastMove:document.getElementById("fastMove").value.trim(),chargedMove:document.getElementById("chargedMove").value.trim(),
 costume:document.getElementById("costume").value.trim(),event:document.getElementById("event").value.trim(),background:document.getElementById("background").value.trim(),gender:document.getElementById("gender").value,tags:document.getElementById("collectionTags").value.split(",").map(tag=>tag.trim()).filter(Boolean).filter((tag,index,array)=>array.findIndex(value=>value.toLowerCase()===tag.toLowerCase())===index),
@@ -2283,7 +2310,7 @@ document.getElementById("cp").value="";document.getElementById("hp").value="";
 document.getElementById("caughtDate").value="";
 document.getElementById("pokemonEventSuggestions").innerHTML="";document.getElementById("pokemonGoSelectedEvents").innerHTML="";renderPokemonGoEventBranding();renderPokemonGoCostumePicker(0,"");
 document.getElementById("pokemonForm").innerHTML="<option value=\"Normal\">Normal Form</option>";
-document.getElementById("pokemonVariant").innerHTML="<option value=\"Normal\">Normal Variant</option><option value=\"Shadow\">🌑 Shadow</option><option value=\"Purified\">✨ Purified</option><option value=\"Dynamax\">🔴 Dynamax</option><option value=\"Gigantamax\">🔴 Gigantamax</option><option value=\"Mega\">⭐ Mega</option><option value=\"Mega X\">⭐ Mega X</option><option value=\"Mega Y\">⭐ Mega Y</option><option value=\"Primal\">🌋 Primal</option>";
+document.getElementById("pokemonVariant").innerHTML="<option value=\"Normal\">Normal Variant</option><option value=\"Shadow\">🌑 Shadow</option><option value=\"Purified\">✨ Purified</option><option value=\"Dynamax\">🔴 Dynamax</option><option value=\"Gigantamax\">🔴 Gigantamax</option><option value=\"Mega\">⭐ Mega</option><option value=\"Mega X\">⭐ Mega X</option><option value=\"Mega Y\">⭐ Mega Y</option><option value=\"Primal\">🌋 Primal</option>";document.getElementById("canMegaEvolve").value="false";document.getElementById("canMegaEvolve").disabled=true;
 document.getElementById("shiny").value="false";
 clearPokemonPhoto();
 document.getElementById("lucky").value="false";
@@ -2313,7 +2340,7 @@ renderPokemonGoEventSuggestions(pokemon.pokemonId);
 renderPokemonGoSelectedEvents();renderPokemonGoEventBranding();renderPokemonGoCostumePicker(pokemon.pokemonId,pokemon.costume||"");applyPokemonTypeBackground(document.getElementById("pokemonType").value);
 setFormOptions(pokemon.pokemonId,pokemon.form||"Normal");
 document.getElementById("shiny").value=pokemon.shiny?"true":"false";
-setVariantOptions(pokemon.pokemonId,pokemon.variant||"Normal").then(()=>populatePokemonGoMoves(pokemon.pokemonId,pokemon.fastMove||"",pokemon.chargedMove||"").then(()=>renderSelectedPokemonPreview()));
+setVariantOptions(pokemon.pokemonId,pokemon.variant||"Normal",pokemon.canMegaEvolve).then(()=>populatePokemonGoMoves(pokemon.pokemonId,pokemon.fastMove||"",pokemon.chargedMove||"").then(()=>renderSelectedPokemonPreview()));
 document.getElementById("lucky").value=pokemon.lucky?"true":"false";
 pokemonPhotoData=pokemon.photo||"";
 const photoInput=document.getElementById("pokemonPhoto");if(photoInput)photoInput.value="";
@@ -2569,6 +2596,7 @@ if(rawTags.length)rawTags.slice(0,4).forEach(tag=>{const tagNode=document.create
 if(pokemon.lucky)badges.push('<span class="my-pokemon-badge lucky">🍀 Lucky</span>');
 if(pokemon.variant&&pokemon.variant!=="Normal")badges.push('<span class="my-pokemon-badge variant">'+escapeHtml(pokemon.variant)+'</span>');
 else if(pokemon.form&&pokemon.form!=="Normal")badges.push('<span class="my-pokemon-badge form">'+escapeHtml(pokemon.form)+'</span>');
+if(pokemon.canMegaEvolve)badges.push('<span class="my-pokemon-badge variant">⭐ Mega Eligible</span>');
 const backgroundImage=getSpecialBackgroundImage(pokemon.background);
 const backgroundStyle=pokemon.background?(backgroundImage?' style="background-image:url(\''+backgroundImage+'\');background-size:cover;background-position:center;"':' style="background:'+getSpecialBackgroundTheme(pokemon.background)+';"'):"";
 const details=[];
@@ -3911,7 +3939,7 @@ return null;
 }
 }
 
-async function setVariantOptions(pokemonId,selectedVariant="Normal"){
+async function setVariantOptions(pokemonId,selectedVariant="Normal",savedMegaEligibility=null){
 const select=document.getElementById("pokemonVariant");
 if(!select)return;
 const options=["Normal","Shadow","Purified","Dynamax"];
@@ -3940,6 +3968,7 @@ option.textContent=variant==="Normal"?"Normal Variant":variant;
 select.appendChild(option);
 });
 select.value=options.includes(selectedVariant)?selectedVariant:"Normal";
+const megaSelect=document.getElementById("canMegaEvolve");if(megaSelect){const megaEligible=options.some(variant=>variant==="Mega"||variant==="Mega X"||variant==="Mega Y");megaSelect.disabled=!megaEligible;if(!megaEligible)megaSelect.value="false";else megaSelect.value=savedMegaEligibility===null||savedMegaEligibility===undefined?(String(selectedVariant).startsWith("Mega")?"true":"true"):(savedMegaEligibility?"true":"false");}
 }
 
 function getVariantPokemonSlug(pokemon,variant){
@@ -4780,8 +4809,9 @@ return pokemonGoMovesCache;
 })
 .catch(error=>{
 console.error("Dex Go moves data error:",error);
-pokemonGoMovesCache=[];
-return pokemonGoMovesCache;
+/* Leave the cache empty-but-retryable so a temporary outage does not become a permanent empty move database. */
+pokemonGoMovesCache=null;
+return [];
 })
 .finally(()=>{pokemonGoMovesLoading=null;});
 return pokemonGoMovesLoading;
@@ -5690,5 +5720,6 @@ window.addEventListener("DOMContentLoaded",function(){
   if(typeof dexGoLoadSharedCollection==="function")dexGoLoadSharedCollection();
 });
 </script>
+<script src="team-builder-ai.js"></script>
 </body>
 </html>
