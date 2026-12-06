@@ -1060,7 +1060,8 @@ return regionalArtworkPromiseCache[cacheKey];
 }
 
 async function getRegionalArtworkUncached(pokemon,form,shiny){
-const regionKey={Alolan:"alola",Galarian:"galar",Hisuian:"hisui",Paldean:"paldea"}[form];
+const regionalFormLabel=String(form||"").trim().toLowerCase();
+const regionKey=regionalFormLabel.startsWith("alolan")?"alola":regionalFormLabel.startsWith("galarian")?"galar":regionalFormLabel.startsWith("hisuian")?"hisui":regionalFormLabel.startsWith("paldean")?"paldea":null;
 const pokemonId=String(pokemon&& (pokemon.pokemonId||pokemon.id)||"");
 const explicitRegionalSlug={
 "128":{
