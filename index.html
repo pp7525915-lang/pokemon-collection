@@ -1706,6 +1706,7 @@ status.textContent="Loading move data...";
 const data=await loadPokemonGoMovesData();
 if(requestToken!==movesDatabaseRequestToken)return;
 movesDatabaseData=data;
+if(!data.length){status.textContent="Move data could not be loaded. Check your connection and reopen Moves Database to retry." ;result.innerHTML='<div class="moves-database-empty">The move source did not return data. Dex Go has not treated this as an empty move list; try again when the connection is available.</div>';return;}
 const previous=String(pokemonFilter.value||"");
 const ids=[...new Set(data.map(item=>Number(item.pokemon_id)).filter(Boolean))].sort((a,b)=>a-b);
 pokemonFilter.innerHTML='<option value="">All Pokémon</option>'+ids.map(id=>{
@@ -4784,8 +4785,9 @@ return pokemonGoMovesCache;
 })
 .catch(error=>{
 console.error("Dex Go moves data error:",error);
-pokemonGoMovesCache=[];
-return pokemonGoMovesCache;
+/* Leave the cache empty-but-retryable so a temporary outage does not become a permanent empty move database. */
+pokemonGoMovesCache=null;
+return [];
 })
 .finally(()=>{pokemonGoMovesLoading=null;});
 return pokemonGoMovesLoading;
