@@ -14,13 +14,13 @@ function escape(value){
 }
 function nameFor(record){
   const id=Number(record.pokemonId||record.id);
-  const data=(Array.isArray(window.pokemonList)?window.pokemonList:[]).find(p=>Number(p.id)===id);
+  const data=(typeof pokemonList!=="undefined"&&Array.isArray(pokemonList)?pokemonList:[]).find(p=>Number(p.id)===id);
   return typeof window.formatPokemonName==="function"
     ? window.formatPokemonName(data?.name||record.name||("Pokémon #"+id))
     : (data?.name||record.name||("Pokémon #"+id));
 }
 function ivTotal(record){
-  const vals=["attackIV","defenseIV","staminaIV"].map(k=>Number(record[k]));
+  const vals=["attackIV","defenseIV","staminaIV"].map(k=>record[k]===undefined||record[k]===null||record[k]===""?NaN:Number(record[k]));
   if(vals.some(v=>!Number.isFinite(v)||v<0||v>15))return null;
   return vals.reduce((a,b)=>a+b,0);
 }
