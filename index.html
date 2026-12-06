@@ -576,6 +576,8 @@ main{max-width:1200px;padding:20px}
 <div class="panel">
 <div class="section-heading"><div><span class="home-kicker">GO Battle League</span><h2>🥊 GBL Team Builder</h2><p>Build a 3-Pokémon team from your My Pokémon collection and check shared weaknesses and type coverage.</p></div></div>
 <div class="team-builder-tools">
+<div class="team-builder-select"><label for="teamBuilderLeague">Battle format</label><select id="teamBuilderLeague"><option value="1500">Great League · 1500 CP</option><option value="2500">Ultra League · 2500 CP</option><option value="10000">Master League · No CP cap</option></select></div>
+<div class="team-builder-select"><label>&nbsp;</label><button type="button" class="primary-btn" id="teamBuilderAutoBuildBtn" onclick="autoBuildTeam()">✨ Build Best Team</button></div>
 <div class="team-builder-select"><label for="teamBuilderPokemonA">Lead Pokémon</label><select id="teamBuilderPokemonA"></select></div>
 <div class="team-builder-select"><label for="teamBuilderPokemonB">Safe Swap</label><select id="teamBuilderPokemonB"></select></div>
 <div class="team-builder-select"><label for="teamBuilderPokemonC">Closer</label><select id="teamBuilderPokemonC"></select></div>
@@ -739,6 +741,7 @@ main{max-width:1200px;padding:20px}
 <label for="pokemonType">Type</label><input id="pokemonType" type="text" placeholder="Auto-detected from Pokémon" readonly>
 <label for="pokemonForm">Form</label><select id="pokemonForm"><option value="Normal">Normal Form</option></select>
 <label for="pokemonVariant">Variant</label><select id="pokemonVariant"><option value="Normal">Normal Variant</option><option value="Shadow">🌑 Shadow</option><option value="Purified">✨ Purified</option><option value="Dynamax">🔴 Dynamax</option><option value="Gigantamax">🔴 Gigantamax</option></select>
+<label for="canMegaEvolve">Mega Evolution</label><select id="canMegaEvolve" disabled><option value="false">Not Mega eligible</option><option value="true">Can Mega Evolve</option></select><small class="costume-help">Dex Go detects Mega-capable species. This records eligibility separately from the selected Mega form.</small>
 </div>
 </div>
 </div>
@@ -2242,7 +2245,7 @@ const attack=limitIV(document.getElementById("attackIV").value);
 const defense=limitIV(document.getElementById("defenseIV").value);
 const stamina=limitIV(document.getElementById("staminaIV").value);
 const pokemon={
-id:editingId||Date.now(),pokemonId:selectedPokemon.id,name:selectedPokemon.name,
+id:editingId||Date.now(),pokemonId:selectedPokemon.id,name:selectedPokemon.name,canMegaEvolve:document.getElementById("canMegaEvolve")?.value==="true",
 cp:document.getElementById("cp").value,hp:document.getElementById("hp").value,
 fastMove:document.getElementById("fastMove").value.trim(),chargedMove:document.getElementById("chargedMove").value.trim(),
 costume:document.getElementById("costume").value.trim(),event:document.getElementById("event").value.trim(),background:document.getElementById("background").value.trim(),gender:document.getElementById("gender").value,tags:document.getElementById("collectionTags").value.split(",").map(tag=>tag.trim()).filter(Boolean).filter((tag,index,array)=>array.findIndex(value=>value.toLowerCase()===tag.toLowerCase())===index),
@@ -2283,7 +2286,7 @@ document.getElementById("cp").value="";document.getElementById("hp").value="";
 document.getElementById("caughtDate").value="";
 document.getElementById("pokemonEventSuggestions").innerHTML="";document.getElementById("pokemonGoSelectedEvents").innerHTML="";renderPokemonGoEventBranding();renderPokemonGoCostumePicker(0,"");
 document.getElementById("pokemonForm").innerHTML="<option value=\"Normal\">Normal Form</option>";
-document.getElementById("pokemonVariant").innerHTML="<option value=\"Normal\">Normal Variant</option><option value=\"Shadow\">🌑 Shadow</option><option value=\"Purified\">✨ Purified</option><option value=\"Dynamax\">🔴 Dynamax</option><option value=\"Gigantamax\">🔴 Gigantamax</option><option value=\"Mega\">⭐ Mega</option><option value=\"Mega X\">⭐ Mega X</option><option value=\"Mega Y\">⭐ Mega Y</option><option value=\"Primal\">🌋 Primal</option>";
+document.getElementById("pokemonVariant").innerHTML="<option value=\"Normal\">Normal Variant</option><option value=\"Shadow\">🌑 Shadow</option><option value=\"Purified\">✨ Purified</option><option value=\"Dynamax\">🔴 Dynamax</option><option value=\"Gigantamax\">🔴 Gigantamax</option><option value=\"Mega\">⭐ Mega</option><option value=\"Mega X\">⭐ Mega X</option><option value=\"Mega Y\">⭐ Mega Y</option><option value=\"Primal\">🌋 Primal</option>";document.getElementById("canMegaEvolve").value="false";document.getElementById("canMegaEvolve").disabled=true;
 document.getElementById("shiny").value="false";
 clearPokemonPhoto();
 document.getElementById("lucky").value="false";
@@ -2313,7 +2316,7 @@ renderPokemonGoEventSuggestions(pokemon.pokemonId);
 renderPokemonGoSelectedEvents();renderPokemonGoEventBranding();renderPokemonGoCostumePicker(pokemon.pokemonId,pokemon.costume||"");applyPokemonTypeBackground(document.getElementById("pokemonType").value);
 setFormOptions(pokemon.pokemonId,pokemon.form||"Normal");
 document.getElementById("shiny").value=pokemon.shiny?"true":"false";
-setVariantOptions(pokemon.pokemonId,pokemon.variant||"Normal").then(()=>populatePokemonGoMoves(pokemon.pokemonId,pokemon.fastMove||"",pokemon.chargedMove||"").then(()=>renderSelectedPokemonPreview()));
+setVariantOptions(pokemon.pokemonId,pokemon.variant||"Normal",pokemon.canMegaEvolve).then(()=>populatePokemonGoMoves(pokemon.pokemonId,pokemon.fastMove||"",pokemon.chargedMove||"").then(()=>renderSelectedPokemonPreview()));
 document.getElementById("lucky").value=pokemon.lucky?"true":"false";
 pokemonPhotoData=pokemon.photo||"";
 const photoInput=document.getElementById("pokemonPhoto");if(photoInput)photoInput.value="";
@@ -2567,7 +2570,7 @@ card.className="my-pokemon-card";
 const badges=[];const rawTags=Array.isArray(pokemon.tags)?pokemon.tags:(pokemon.tags?String(pokemon.tags).split(",").map(tag=>tag.trim()).filter(Boolean):[]);
 if(rawTags.length)rawTags.slice(0,4).forEach(tag=>{const tagNode=document.createElement("span");tagNode.className="collection-tag";tagNode.textContent=tag;badges.push(tagNode.outerHTML)});if(pokemon.shiny)badges.push('<span class="my-pokemon-badge shiny">✨ Shiny</span>');
 if(pokemon.lucky)badges.push('<span class="my-pokemon-badge lucky">🍀 Lucky</span>');
-if(pokemon.variant&&pokemon.variant!=="Normal")badges.push('<span class="my-pokemon-badge variant">'+escapeHtml(pokemon.variant)+'</span>');
+if(pokemon.variant&&pokemon.variant!=="Normal")badges.push('<span class="my-pokemon-badge variant">'+escapeHtml(pokemon.variant)+'</span>');if(pokemon.canMegaEvolve)badges.push('<span class="my-pokemon-badge variant">⭐ Mega Eligible</span>');
 else if(pokemon.form&&pokemon.form!=="Normal")badges.push('<span class="my-pokemon-badge form">'+escapeHtml(pokemon.form)+'</span>');
 const backgroundImage=getSpecialBackgroundImage(pokemon.background);
 const backgroundStyle=pokemon.background?(backgroundImage?' style="background-image:url(\''+backgroundImage+'\');background-size:cover;background-position:center;"':' style="background:'+getSpecialBackgroundTheme(pokemon.background)+';"'):"";
@@ -3911,7 +3914,7 @@ return null;
 }
 }
 
-async function setVariantOptions(pokemonId,selectedVariant="Normal"){
+async function setVariantOptions(pokemonId,selectedVariant="Normal",savedMegaEligibility=null){
 const select=document.getElementById("pokemonVariant");
 if(!select)return;
 const options=["Normal","Shadow","Purified","Dynamax"];
@@ -3940,6 +3943,7 @@ option.textContent=variant==="Normal"?"Normal Variant":variant;
 select.appendChild(option);
 });
 select.value=options.includes(selectedVariant)?selectedVariant:"Normal";
+const megaSelect=document.getElementById("canMegaEvolve");if(megaSelect){const megaEligible=options.some(variant=>variant==="Mega"||variant==="Mega X"||variant==="Mega Y");megaSelect.disabled=!megaEligible;if(!megaEligible)megaSelect.value="false";else megaSelect.value=savedMegaEligibility===null||savedMegaEligibility===undefined?(String(selectedVariant).startsWith("Mega")?"true":"true"):(savedMegaEligibility?"true":"false");}
 }
 
 function getVariantPokemonSlug(pokemon,variant){
@@ -5690,5 +5694,6 @@ window.addEventListener("DOMContentLoaded",function(){
   if(typeof dexGoLoadSharedCollection==="function")dexGoLoadSharedCollection();
 });
 </script>
+<script src="team-builder-ai.js"></script>
 </body>
 </html>
