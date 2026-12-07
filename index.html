@@ -857,6 +857,8 @@ main{max-width:1200px;padding:20px}
 <div class="filter-row"><div><label for="formFilter">Form</label><select id="formFilter"><option value="all">All Forms</option><option value="Normal">Normal</option><option value="Alolan">Alolan</option><option value="Galarian">Galarian</option><option value="Hisuian">Hisuian</option><option value="Paldean">Paldean</option><option value="Other">Other</option></select></div><div><label for="variantFilter">Variant</label><select id="variantFilter"><option value="all">All Variants</option><option value="Normal">Normal</option><option value="Shadow">🌑 Shadow</option><option value="Purified">✨ Purified</option><option value="Dynamax">🔴 Dynamax</option><option value="Gigantamax">🔴 Gigantamax</option><option value="Mega">⭐ Mega</option><option value="Mega X">⭐ Mega X</option><option value="Mega Y">⭐ Mega Y</option><option value="Primal">🌋 Primal</option></select></div></div>
 <button class="clear-filters-btn" onclick="clearCollectionFilters()">Clear Filters</button>
 <p id="collectionFilterSummary" class="filter-summary"></p>
+<button class="secondary-btn" type="button" style="margin:8px 0 12px" onclick="exportCollection()">📥 Download My Collection (JSON)</button>
+<div id="collectionExportMessage" class="message" role="status" aria-live="polite"></div>
 </div>
 <div id="collectionList"><p>No Pokémon added yet.</p></div>
 </div>
@@ -2172,11 +2174,12 @@ dexGoAddActivity("Exported collection backup","📤");
 }
 
 function showBackupMessage(message){
-const box=document.getElementById("backupMessage");
-if(!box)return;
+const boxes=[document.getElementById("backupMessage"),document.getElementById("collectionExportMessage")].filter(Boolean);
+boxes.forEach(box=>{
 box.textContent=message;
 box.style.display="block";
 setTimeout(()=>box.style.display="none",2500);
+});
 }
 
 function importCollection(event){
