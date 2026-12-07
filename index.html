@@ -2290,31 +2290,29 @@ async function exportCollectionExcel(){
    "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
    "https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"
   ],()=>window.XLSX||null);
-  const rows=collection.map(pokemon=>{
-   const row={};
-   Object.entries(pokemon).forEach(([key,value])=>{
-    row[key]=Array.isArray(value)?value.join(", "):(value&&typeof value==="object"?JSON.stringify(value):value);
-   });
-   row.ivTotal=getIVTotal(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
-   row.ivPercent=calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
-   return row;
-  });
-  const headers=Object.keys(rows.reduce((all,row)=>Object.assign(all,row),{}));
-  const sheet=XLSX.utils.json_to_sheet(rows,{header:headers});
-  const pretty=key=>key.replace(/([A-Z])/g," $1").replace(/^./,letter=>letter.toUpperCase()).replace(/Id$/," ID").replace(/Iv/g," IV");
-  headers.forEach((key,index)=>{
-   const cell=XLSX.utils.encode_cell({r:0,c:index});
-   if(sheet[cell])sheet[cell].v=pretty(key);
-  });
-  sheet["!cols"]=headers.map(key=>({wch:Math.min(32,Math.max(12,pretty(key).length+4,...rows.slice(0,80).map(row=>String(row[key]??"").length+2)))}));
-  const lastColumn=XLSX.utils.encode_col(Math.max(0,headers.length-1));
-  sheet["!autofilter"]={ref:"A1:"+lastColumn+(rows.length+1)};
+  const numericKeys=new Set(["cp","hp","attackIV","defenseIV","staminaIV","ivTotal","ivPercent","level","pokemonId","pokedexNumber","weight","height"]);
+  const labels={pokemonId:"Pokémon ID",pokedexNumber:"Pokédex Number",name:"Pokémon",cp:"CP",hp:"HP",attackIV:"Attack IV",defenseIV:"Defense IV",staminaIV:"Stamina IV",ivTotal:"Total IV",ivPercent:"IV Percent",fastMove:"Fast Move",chargedMove:"Charged Move",pokemonForm:"Form",form:"Form",variant:"Variant",background:"Background",costume:"Costume",event:"Event",shiny:"Shiny",lucky:"Lucky",shadow:"Shadow",purified:"Purified",dynamax:"Dynamax",gigantamax:"Gigantamax",tags:"Tags",dateAdded:"Date Added",level:"Level",weight:"Weight",height:"Height"};
+  const keys=Array.from(collection.reduce((set,pokemon)=>{Object.keys(pokemon||{}).forEach(key=>set.add(key));return set;},new Set()));
+  ["ivTotal","ivPercent"].forEach(key=>{if(!keys.includes(key))keys.push(key);});
+  const headers=keys.map(key=>labels[key]||key.replace(/([A-Z])/g," $1").replace(/^./,letter=>letter.toUpperCase()));
+  const rows=collection.map(pokemon=>keys.map(key=>{
+   let value=key==="ivTotal"?getIVTotal(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV):key==="ivPercent"?calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV):pokemon[key];
+   if(value===undefined||value===null)return "";
+   if(Array.isArray(value))return value.join(", ");
+   if(typeof value==="object")return JSON.stringify(value);
+   if(numericKeys.has(key)){if(typeof value==="string")value=value.replace(/%$/,"").trim();const number=Number(value);return Number.isFinite(number)?number:"";}
+   return value;
+  }));
+  const sheet=XLSX.utils.aoa_to_sheet([headers,...rows]);
+  sheet["!cols"]=headers.map((header,index)=>{const sample=rows.slice(0,100).map(row=>String(row[index]??"").length);return {wch:Math.min(34,Math.max(12,header.length+3,...sample.map(length=>length+2)))};});
+  sheet["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:Math.max(0,headers.length-1)}})};
+  sheet["!views"]=[{state:"frozen",ySplit:1,topLeftCell:"A2",activePane:"bottomLeft"}];
   const book=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book,sheet,"My Pokemon");
   const output=XLSX.write(book,{bookType:"xlsx",type:"array"});
   const blob=new Blob([output],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   if(blob.size<100)throw new Error("Excel file was empty");
-  showBackupMessage("Excel file is ready. Headers and columns are easier to read; filters are enabled. If it did not download, use the button below.");
+  showBackupMessage("Excel file is ready with numeric stats, readable headers, frozen headings and filters. If it did not download, use the button below.");
   downloadDexGoBlob(blob,"dex-go-collection-"+new Date().toISOString().slice(0,10)+".xlsx");
  }catch(error){
   console.error("Dex Go Excel export error:",error);
