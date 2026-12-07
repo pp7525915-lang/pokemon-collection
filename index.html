@@ -456,6 +456,7 @@ main{max-width:1200px;padding:20px}
 <button class="menu-item" type="button" onclick="openMenuSection('generationProgress')">🗺️ Regions<small>Generation completion</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('backgroundGallery')">🖼️ Backgrounds<small>Special background collection</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('tags')">🏷️ Tags<small>Filter your collection by tags</small></button>
+<button class="menu-item" type="button" onclick="openMenuSection('duplicateAdvisor')">🤖 Duplicate Advisor<small>Review duplicate Pokémon safely</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('stats')">📊 Stats<small>Collection statistics</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('ranking')">🏆 Ranking<small>Collection rankings</small></button>
 <button class="menu-item" type="button" onclick="openMenuSection('account')">👤 Account<small>Login &amp; cloud sync</small></button>
@@ -865,6 +866,16 @@ main{max-width:1200px;padding:20px}
 <section id="stats"><div class="stats-hero"><h2>📊 Collection Stats</h2><p>Your complete Dex Go collection overview, progress and insights.</p></div><div class="stats-dashboard"><div class="stats-dashboard-card"><strong id="statsTotal">0</strong><span>Total Records</span></div><div class="stats-dashboard-card"><strong id="statsUnique">0</strong><span>Unique Pokémon</span></div><div class="stats-dashboard-card"><strong id="statsHundo">0</strong><span>💯 Hundos</span></div><div class="stats-dashboard-card"><strong id="statsMissing">1025</strong><span>Missing Pokédex</span></div></div><div class="panel"><h2>📖 Pokédex Completion</h2><div class="progress"><div id="statsProgressBar" class="progress-bar"></div></div><div id="statsProgressText" class="progress-text">0 / 1025 Pokémon collected — 0%</div></div><div class="panel"><h2>⭐ IV Appraisal</h2><div class="stats-grid"><div class="stat"><span class="stat-number" id="stats0Star">0</span>0★</div><div class="stat"><span class="stat-number" id="stats1Star">0</span>1★</div><div class="stat"><span class="stat-number" id="stats2Star">0</span>2★</div><div class="stat"><span class="stat-number" id="stats3Star">0</span>3★</div><div class="stat"><span class="stat-number" id="stats4Star">0</span>4★</div></div></div><div class="panel"><h2>🗺️ Generation Progress</h2><div id="generationStats" class="generation-stats"></div></div><div class="panel"><h2>✨ Collection Highlights</h2><div class="stats-insight-grid"><div class="stats-insight"><strong id="statsShiny">0</strong><span>✨ Shiny</span></div><div class="stats-insight"><strong id="statsLucky">0</strong><span>🍀 Lucky</span></div><div class="stats-insight"><strong id="statsVariantInsight">0</strong><span>🎭 Forms / Variants</span></div><div class="stats-insight"><strong id="statsFourStarInsight">0</strong><span>⭐ 4★ Pokémon</span></div><div class="stats-insight"><strong id="statsCostumeInsight">0</strong><span>👕 Costumes</span></div><div class="stats-insight"><strong id="statsEventInsight">0</strong><span>🎉 Event Pokémon</span></div><div class="stats-insight"><strong id="statsBackgroundInsight">0</strong><span>🖼️ Special Backgrounds</span></div><div class="stats-insight"><strong id="statsFormInsight">0</strong><span>🔄 Alternate Forms</span></div></div></div>
 <div class="panel"><h2>🎭 Variant Breakdown</h2><div class="stats-insight-grid"><div class="stats-insight"><strong id="statsShadow">0</strong><span>🌑 Shadow</span></div><div class="stats-insight"><strong id="statsPurified">0</strong><span>✨ Purified</span></div><div class="stats-insight"><strong id="statsDynamax">0</strong><span>🔴 Dynamax</span></div><div class="stats-insight"><strong id="statsGigantamax">0</strong><span>🔴 Gigantamax</span></div><div class="stats-insight"><strong id="statsMega">0</strong><span>⭐ Mega</span></div><div class="stats-insight"><strong id="statsPrimal">0</strong><span>🌋 Primal</span></div></div></div></section>
 <section id="ranking"><div class="ranking-hero"><h2>🏆 GO Battle Ranking</h2><p>Choose a league to see the best Pokémon from your collection for that CP format.</p></div><div class="ranking-tabs"><button class="ranking-tab active" type="button" onclick="setRankingLeague('great',this)">🟢 Great League</button><button class="ranking-tab" type="button" onclick="setRankingLeague('ultra',this)">🔵 Ultra League</button><button class="ranking-tab" type="button" onclick="setRankingLeague('master',this)">🟣 Master League</button></div><div id="rankingLeagueSummary" class="league-summary"></div><div id="rankingStats" class="league-list"></div><p class="league-note">GBL format limits used here: Great League ≤ 1,500 CP • Ultra League ≤ 2,500 CP • Master League has no CP cap. This is a collection ranking, not an official GBL battle rating.</p></section>
+
+<section id="duplicateAdvisor" class="panel-section">
+<div class="panel">
+<div class="section-heading"><div><span class="home-kicker">Collection Assistant</span><h2>🤖 Smart Duplicate Checker</h2><p>Review duplicate Pokémon in My Pokémon using recorded IVs, CP and a PvP IV-profile estimate. Special Pokémon are protected for review.</p></div></div>
+<div id="dexGoDuplicateAdvisor">
+<button type="button" data-duplicate-run>🔎 Analyse duplicates</button>
+<div data-duplicate-results aria-live="polite"><div class="dga-empty">Run an analysis whenever you add more Pokémon.</div></div>
+</div>
+</div>
+</section>
 </main>
 <script>
 function toggleMenu(){
@@ -933,6 +944,7 @@ const sectionActions={
 home:()=>showSection("home"),
 add:()=>showSection("add"),
 collection:()=>showSection("collection"),
+duplicateAdvisor:()=>showSection("duplicateAdvisor"),
 pokedex:()=>showSection("pokedex"),
 generationProgress:()=>showSection("generationProgress"),
 backgroundGallery:()=>showSection("backgroundGallery"),
