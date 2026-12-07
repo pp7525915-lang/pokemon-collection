@@ -32,6 +32,10 @@ function groupKey(record){
 }
 function specialReasons(record){
   const reasons=[];
+  const iv=ivTotal(record);
+  /* High-IV Pokémon are never transfer candidates. A confirmed Hundo is
+     handled as an unconditional Keep result inside analyze(). */
+  if(iv!==null&&iv>=37&&iv<45)reasons.push("High IV (3-star) — protected for review");
   if(record.shiny===true)reasons.push("Shiny");
   if(record.lucky===true)reasons.push("Lucky");
   if(/shadow/i.test(String(record.variant||""))||record.shadow===true||record.isShadow===true)reasons.push("Shadow");
@@ -90,8 +94,17 @@ function analyze(records){
     if(group.length<2)return;
     const name=nameFor(group[0]);
     const special=group.map(record=>({record,reasons:specialReasons(record),metrics:scoreRecord(record)}));
-    const protectedItems=special.filter(item=>item.reasons.length);
-    const ordinary=special.filter(item=>!item.reasons.length);
+    /* A confirmed 15/15/15 Hundo must always be shown as Keep, never as a
+       transfer candidate, even when another duplicate has higher CP. */
+    const hundos=special.filter(item=>item.metrics.iv===45);
+    const nonHundos=special.filter(item=>item.metrics.iv!==45);
+    hundos.forEach(item=>results.push({
+      record:item.record,name,status:"keep",
+      why:"Confirmed Hundo (15/15/15, 100% IV). Always protected — do not transfer.",
+      metrics:item.metrics
+    }));
+    const protectedItems=nonHundos.filter(item=>item.reasons.length);
+    const ordinary=nonHundos.filter(item=>!item.reasons.length);
     if(protectedItems.length){
       protectedItems.forEach(item=>results.push({record:item.record,name,status:"review",why:"Protected from transfer recommendation: "+item.reasons.join(", ")+".",metrics:item.metrics}));
     }
