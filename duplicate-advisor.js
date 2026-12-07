@@ -146,7 +146,7 @@ function render(){
       groups.get(key).push(item);
     });
     groups.forEach(items=>{
-      const section=document.createElement("section");
+      const section=document.createElement("div");
       section.className="dga-group";
       const heading=document.createElement("h4");
       heading.textContent=items[0].name+" · "+items.length+" copies";
