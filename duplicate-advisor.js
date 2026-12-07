@@ -200,11 +200,10 @@ function render(){
   }
 }
 function install(){
-  if(document.getElementById(PANEL_ID))return;
-  const section=document.getElementById("collection");
-  const panel=section?.querySelector(".panel");
-  const heading=panel?.querySelector("h2");
-  if(!panel||!heading)return;
+  const widget=document.getElementById(PANEL_ID);
+  if(!widget)return;
+  const button=widget.querySelector("[data-duplicate-run]");
+  if(!button)return;
   if(!document.getElementById(STYLE_ID)){
     const style=document.createElement("style");
     style.id=STYLE_ID;
@@ -226,11 +225,7 @@ function install(){
     `;
     document.head.appendChild(style);
   }
-  const widget=document.createElement("div");
-  widget.id=PANEL_ID;
-  widget.innerHTML='<h3>🤖 Smart Duplicate Checker</h3><p>Compares duplicates in My Pokémon using recorded IVs, CP and a PvP IV-profile estimate. Special Pokémon are protected for review.</p><button type="button" data-duplicate-run>🔎 Analyse duplicates</button><div data-duplicate-results aria-live="polite"><div class="dga-empty">Run an analysis whenever you add more Pokémon.</div></div>';
-  heading.insertAdjacentElement("afterend",widget);
-  widget.querySelector("[data-duplicate-run]").addEventListener("click",render);
+  button.addEventListener("click",render);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install);
 else install();
