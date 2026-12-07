@@ -2286,33 +2286,40 @@ async function exportCollectionExcel(){
  if(!Array.isArray(collection)||!collection.length){showBackupMessage("Add Pokémon to your collection before exporting.");return;}
  try{
   showBackupMessage("Preparing your Excel file…");
-  const XLSX=await loadDexGoLibrary([
-   "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
-   "https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"
-  ],()=>window.XLSX||null);
+  const ExcelJS=await loadDexGoLibrary([
+   "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js",
+   "https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js"
+  ],()=>window.ExcelJS||null);
   const numericKeys=new Set(["cp","hp","attackIV","defenseIV","staminaIV","ivTotal","ivPercent","level","pokemonId","pokedexNumber","weight","height"]);
   const labels={pokemonId:"Pokémon ID",pokedexNumber:"Pokédex Number",name:"Pokémon",cp:"CP",hp:"HP",attackIV:"Attack IV",defenseIV:"Defense IV",staminaIV:"Stamina IV",ivTotal:"Total IV",ivPercent:"IV Percent",fastMove:"Fast Move",chargedMove:"Charged Move",pokemonForm:"Form",form:"Form",variant:"Variant",background:"Background",costume:"Costume",event:"Event",shiny:"Shiny",lucky:"Lucky",shadow:"Shadow",purified:"Purified",dynamax:"Dynamax",gigantamax:"Gigantamax",tags:"Tags",dateAdded:"Date Added",level:"Level",weight:"Weight",height:"Height"};
   const keys=Array.from(collection.reduce((set,pokemon)=>{Object.keys(pokemon||{}).forEach(key=>set.add(key));return set;},new Set()));
   ["ivTotal","ivPercent"].forEach(key=>{if(!keys.includes(key))keys.push(key);});
   const headers=keys.map(key=>labels[key]||key.replace(/([A-Z])/g," $1").replace(/^./,letter=>letter.toUpperCase()));
-  const rows=collection.map(pokemon=>keys.map(key=>{
-   let value=key==="ivTotal"?getIVTotal(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV):key==="ivPercent"?calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV):pokemon[key];
-   if(value===undefined||value===null)return "";
-   if(Array.isArray(value))return value.join(", ");
-   if(typeof value==="object")return JSON.stringify(value);
-   if(numericKeys.has(key)){if(typeof value==="string")value=value.replace(/%$/,"").trim();const number=Number(value);return Number.isFinite(number)?number:"";}
-   return value;
-  }));
-  const sheet=XLSX.utils.aoa_to_sheet([headers,...rows]);
-  sheet["!cols"]=headers.map((header,index)=>{const sample=rows.slice(0,100).map(row=>String(row[index]??"").length);return {wch:Math.min(34,Math.max(12,header.length+3,...sample.map(length=>length+2)))};});
-  sheet["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:Math.max(0,headers.length-1)}})};
-  sheet["!views"]=[{state:"frozen",ySplit:1,topLeftCell:"A2",activePane:"bottomLeft"}];
-  const book=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book,sheet,"My Pokemon");
-  const output=XLSX.write(book,{bookType:"xlsx",type:"array"});
+  const rows=collection.map(pokemon=>{
+   const row={};
+   keys.forEach(key=>{
+    let value=key==="ivTotal"?getIVTotal(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV):key==="ivPercent"?calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV):pokemon[key];
+    if(value===undefined||value===null){row[key]=null;return;}
+    if(Array.isArray(value))value=value.join(", ");
+    else if(typeof value==="object")value=JSON.stringify(value);
+    if(numericKeys.has(key)){if(typeof value==="string")value=value.replace(/%$/,"").trim();const number=Number(value);row[key]=Number.isFinite(number)?number:null;}
+    else row[key]=value;
+   });
+   return row;
+  });
+  const workbook=new ExcelJS.Workbook();
+  workbook.creator="Dex Go";
+  workbook.created=new Date();
+  const sheet=workbook.addWorksheet("My Pokemon");
+  sheet.columns=keys.map((key,index)=>({header:headers[index],key,width:Math.min(34,Math.max(12,headers[index].length+3,...rows.slice(0,100).map(row=>String(row[key]??"").length+2)))}));
+  sheet.addRows(rows);
+  sheet.views=[{state:"frozen",ySplit:1}];
+  sheet.autoFilter={from:{row:1,column:1},to:{row:rows.length+1,column:Math.max(1,headers.length)}};
+  sheet.getRow(1).font={bold:true};
+  const output=await workbook.xlsx.writeBuffer();
   const blob=new Blob([output],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   if(blob.size<100)throw new Error("Excel file was empty");
-  showBackupMessage("Excel file is ready with numeric stats, readable headers, frozen headings and filters. If it did not download, use the button below.");
+  showBackupMessage("Excel file is ready with numeric stats, readable headers, a frozen header row and filters. If it did not download, use the button below.");
   downloadDexGoBlob(blob,"dex-go-collection-"+new Date().toISOString().slice(0,10)+".xlsx");
  }catch(error){
   console.error("Dex Go Excel export error:",error);
