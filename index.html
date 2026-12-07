@@ -2210,7 +2210,7 @@ async function exportCollectionPDF(){
   const pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
   const margin=12,lineHeight=5;
   let y=margin;
-  const clean=value=>String(value??"—").replace(/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/gu,"").replace(/[^\\x20-\\x7E\\u00A0-\\u00FF]/g," ");
+  const clean=value=>String(value??"—").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,"").replace(/[^\x20-\x7E\u00A0-\u00FF]/g," ");
   const addHeader=()=>{
    doc.setFont("helvetica","bold");doc.setFontSize(17);doc.text("Dex Go - My Pokemon Collection",margin,y);y+=7;
    doc.setFont("helvetica","normal");doc.setFontSize(9);
