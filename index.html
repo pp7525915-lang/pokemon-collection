@@ -2177,75 +2177,109 @@ showBackupMessage("Backup download started. Check your Downloads folder.");
 dexGoAddActivity("Exported collection backup","📤");
 }
 
-function exportCollectionPDF(){
-const collection=getCollection();
-if(!Array.isArray(collection)||!collection.length){showBackupMessage("Add Pokémon to your collection before exporting.");return;}
-const rows=collection.map((pokemon,index)=>{
-const image=pokemon.photo||getPokemonArtwork(pokemon)||"";
-const name=formatPokemonName(pokemon.name||("Pokémon #"+pokemon.pokemonId));
-const iv=calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
-const details=[
-pokemon.type?"Type: "+pokemon.type:"",
-pokemon.form&&pokemon.form!=="Normal"?"Form: "+pokemon.form:"",
-pokemon.variant&&pokemon.variant!=="Normal"?"Variant: "+pokemon.variant:"",
-pokemon.shiny?"Shiny":"",
-pokemon.lucky?"Lucky":"",
-pokemon.costume?"Costume: "+pokemon.costume:"",
-pokemon.event?"Event: "+pokemon.event:"",
-pokemon.background?"Background: "+pokemon.background:"",
-pokemon.gender&&pokemon.gender!=="Unknown"?"Gender: "+pokemon.gender:"",
-pokemon.fastMove?"Fast move: "+pokemon.fastMove:"",
-pokemon.chargedMove?"Charged move: "+pokemon.chargedMove:"",
-pokemon.caughtDate?"Caught: "+pokemon.caughtDate:"",
-pokemon.caughtPlace?"Place: "+pokemon.caughtPlace:"",
-Array.isArray(pokemon.tags)&&pokemon.tags.length?"Tags: "+pokemon.tags.join(", "):""
-].filter(Boolean).join(" · ");
-return '<tr><td>'+(index+1)+'</td><td class="art">'+(image?'<img src="'+escapeHtml(image)+'" alt="">':"")+'</td><td><strong>'+escapeHtml(name)+'</strong><small>#'+escapeHtml(pokemon.pokemonId||"")+'</small><small>'+escapeHtml(details)+'</small></td><td>'+escapeHtml(pokemon.cp??"—")+'</td><td>'+escapeHtml(pokemon.hp??"—")+'</td><td>'+escapeHtml(iv)+'%</td><td>'+escapeHtml([pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV].map(v=>v??"—").join("/"))+'</td></tr>';
-}).join("");
-const html='<!doctype html><html><head><meta charset="utf-8"><title>Dex Go Collection</title><style>'+
-'body{font-family:Arial,sans-serif;color:#172033;margin:24px}h1{margin:0 0 4px}.meta{color:#596579;margin-bottom:18px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #d8dee8;padding:7px;text-align:left;vertical-align:middle}th{background:#edf2f8}td.art{width:62px}td.art img{width:52px;height:52px;object-fit:contain}small{display:block;color:#596579;margin-top:3px;line-height:1.35}.print-note{margin:0 0 14px;color:#596579;font-size:12px}@media print{body{margin:10mm}thead{display:table-header-group}tr{break-inside:avoid}button,.print-note{display:none}}'+
-'</style></head><body><h1>Dex Go — My Pokémon Collection</h1><div class="meta">'+collection.length+' Pokémon · Exported '+new Date().toLocaleString()+'</div><p class="print-note">Use your phone or browser print menu and choose “Save as PDF”.</p><table><thead><tr><th>#</th><th>Image</th><th>Pokémon & details</th><th>CP</th><th>HP</th><th>IV</th><th>Atk/Def/Sta</th></tr></thead><tbody>'+rows+'</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),350);<\/script></body></html>';
-const popup=window.open("","_blank");
-if(!popup){showBackupMessage("Allow pop-ups for Dex Go to create your PDF.");return;}
-popup.document.open();popup.document.write(html);popup.document.close();
-showBackupMessage("PDF print view opened. Choose Save as PDF on your phone.");
+function loadDexGoLibrary(src,globalCheck){
+ if(globalCheck())return Promise.resolve(globalCheck());
+ return new Promise((resolve,reject)=>{
+  const existing=document.querySelector('script[data-dexgo-library="'+src+'"]');
+  if(existing){
+   existing.addEventListener("load",()=>globalCheck()?resolve(globalCheck()):reject(new Error("Library did not initialize")));
+   existing.addEventListener("error",()=>reject(new Error("Library failed to load")));
+   return;
+  }
+  const script=document.createElement("script");
+  script.src=src;script.async=true;script.dataset.dexgoLibrary=src;
+  script.onload=()=>globalCheck()?resolve(globalCheck()):reject(new Error("Library did not initialize"));
+  script.onerror=()=>reject(new Error("Could not load export library"));
+  document.head.appendChild(script);
+ });
 }
-function loadDexGoSheetJS(){
-if(window.XLSX)return Promise.resolve(window.XLSX);
-if(window.dexGoSheetJSLoading)return window.dexGoSheetJSLoading;
-window.dexGoSheetJSLoading=new Promise((resolve,reject)=>{
-const script=document.createElement("script");
-script.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
-script.onload=()=>window.XLSX?resolve(window.XLSX):reject(new Error("Excel library did not load"));
-script.onerror=()=>reject(new Error("Could not load the Excel export library"));
-document.head.appendChild(script);
-});
-return window.dexGoSheetJSLoading;
+function downloadDexGoBlob(blob,filename){
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;link.download=filename;link.style.display="none";
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function exportCollectionPDF(){
+ const collection=getCollection();
+ if(!Array.isArray(collection)||!collection.length){showBackupMessage("Add Pokémon to your collection before exporting.");return;}
+ try{
+  showBackupMessage("Preparing your PDF…");
+  const jspdf=await loadDexGoLibrary("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js",()=>window.jspdf&&window.jspdf.jsPDF?window.jspdf:null);
+  const doc=new jspdf.jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  const pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
+  const margin=12,lineHeight=5;
+  let y=margin;
+  const clean=value=>String(value??"—").replace(/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/gu,"").replace(/[^\\x20-\\x7E\\u00A0-\\u00FF]/g," ");
+  const addHeader=()=>{
+   doc.setFont("helvetica","bold");doc.setFontSize(17);doc.text("Dex Go - My Pokemon Collection",margin,y);y+=7;
+   doc.setFont("helvetica","normal");doc.setFontSize(9);
+   doc.text(collection.length+" Pokemon  |  Exported "+new Date().toLocaleString(),margin,y);y+=8;
+   doc.setDrawColor(170);doc.line(margin,y,pageWidth-margin,y);y+=6;
+  };
+  addHeader();
+  collection.forEach((pokemon,index)=>{
+   const name=clean(formatPokemonName(pokemon.name||("Pokemon #"+pokemon.pokemonId)));
+   const iv=calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
+   const details=[
+    pokemon.form&&pokemon.form!=="Normal"?"Form: "+pokemon.form:"",
+    pokemon.variant&&pokemon.variant!=="Normal"?"Variant: "+pokemon.variant:"",
+    pokemon.shiny?"Shiny":"",
+    pokemon.lucky?"Lucky":"",
+    pokemon.costume?"Costume: "+pokemon.costume:"",
+    pokemon.event?"Event: "+pokemon.event:"",
+    pokemon.background?"Background: "+pokemon.background:"",
+    pokemon.fastMove?"Fast move: "+pokemon.fastMove:"",
+    pokemon.chargedMove?"Charged move: "+pokemon.chargedMove:"",
+    pokemon.caughtDate?"Caught: "+pokemon.caughtDate:"",
+    pokemon.tags&&pokemon.tags.length?"Tags: "+(Array.isArray(pokemon.tags)?pokemon.tags.join(", "):pokemon.tags):""
+   ].filter(Boolean).map(clean).join(" | ");
+   const lines=doc.splitTextToSize((index+1)+". "+name+"  (#"+clean(pokemon.pokemonId)+")",pageWidth-margin*2);
+   const detailLines=details?doc.splitTextToSize(details,pageWidth-margin*2-3):[];
+   const needed=lines.length*lineHeight+lineHeight+detailLines.length*4+4;
+   if(y+needed>pageHeight-margin){doc.addPage();y=margin;addHeader();}
+   doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text(lines,margin,y);y+=lines.length*lineHeight;
+   doc.setFont("helvetica","normal");doc.setFontSize(9);
+   doc.text("CP: "+clean(pokemon.cp)+"   HP: "+clean(pokemon.hp)+"   IV: "+clean(iv)+"%   Atk/Def/Sta: "+[pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV].map(clean).join("/"),margin+3,y);y+=lineHeight;
+   if(detailLines.length){doc.setFontSize(8);doc.text(detailLines,margin+3,y);y+=detailLines.length*4;}
+   y+=3;doc.setDrawColor(225);doc.line(margin,y,pageWidth-margin,y);y+=4;
+  });
+  const blob=doc.output("blob");
+  if(!blob||blob.size<100)throw new Error("PDF file was empty");
+  downloadDexGoBlob(blob,"dex-go-collection-"+new Date().toISOString().slice(0,10)+".pdf");
+  showBackupMessage("PDF created. Check your phone's Downloads folder.");
+ }catch(error){
+  console.error("Dex Go PDF export error:",error);
+  showBackupMessage("PDF could not be created. Check your internet connection and try again.");
+ }
 }
 async function exportCollectionExcel(){
-const collection=getCollection();
-if(!Array.isArray(collection)||!collection.length){showBackupMessage("Add Pokémon to your collection before exporting.");return;}
-try{
-showBackupMessage("Preparing your Excel file…");
-const XLSX=await loadDexGoSheetJS();
-const rows=collection.map(pokemon=>{
-const row={};
-Object.entries(pokemon).forEach(([key,value])=>{
-row[key]=Array.isArray(value)?value.join(", "):(value&&typeof value==="object"?JSON.stringify(value):value);
-});
-row.ivTotal=getIVTotal(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
-row.ivPercent=calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
-return row;
-});
-const sheet=XLSX.utils.json_to_sheet(rows);
-const book=XLSX.utils.book_new();
-XLSX.utils.book_append_sheet(book,sheet,"My Pokémon");
-XLSX.writeFile(book,"dex-go-collection-"+new Date().toISOString().slice(0,10)+".xlsx");
-showBackupMessage("Excel download started. Check your Downloads folder.");
-}catch(error){
-console.error("Dex Go Excel export error:",error);
-showBackupMessage("Excel export failed. Please check your connection and try again.");
-}
+ const collection=getCollection();
+ if(!Array.isArray(collection)||!collection.length){showBackupMessage("Add Pokémon to your collection before exporting.");return;}
+ try{
+  showBackupMessage("Preparing your Excel file…");
+  const XLSX=await loadDexGoLibrary("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",()=>window.XLSX||null);
+  const rows=collection.map(pokemon=>{
+   const row={};
+   Object.entries(pokemon).forEach(([key,value])=>{
+    row[key]=Array.isArray(value)?value.join(", "):(value&&typeof value==="object"?JSON.stringify(value):value);
+   });
+   row.ivTotal=getIVTotal(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
+   row.ivPercent=calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV);
+   return row;
+  });
+  const sheet=XLSX.utils.json_to_sheet(rows);
+  const book=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book,sheet,"My Pokemon");
+  const output=XLSX.write(book,{bookType:"xlsx",type:"array"});
+  const blob=new Blob([output],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  if(blob.size<100)throw new Error("Excel file was empty");
+  downloadDexGoBlob(blob,"dex-go-collection-"+new Date().toISOString().slice(0,10)+".xlsx");
+  showBackupMessage("Excel file created. Check your phone's Downloads folder.");
+ }catch(error){
+  console.error("Dex Go Excel export error:",error);
+  showBackupMessage("Excel export failed. Check your internet connection and try again.");
+ }
 }
 
 function showBackupMessage(message){
