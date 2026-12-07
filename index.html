@@ -2327,7 +2327,7 @@ const boxes=[document.getElementById("backupMessage"),document.getElementById("c
 boxes.forEach(box=>{
 box.textContent=message;
 box.style.display="block";
-setTimeout(()=>box.style.display="none",2500);
+setTimeout(()=>{if(!box.querySelector('a[href^="blob:"]'))box.style.display="none";},2500);
 });
 }
 
