@@ -2297,13 +2297,20 @@ async function exportCollectionExcel(){
   const headers=keys.map(key=>labels[key]||key.replace(/([A-Z])/g," $1").replace(/^./,letter=>letter.toUpperCase()));
   const rows=collection.map(pokemon=>{
    const row={};
+   const hasCompleteIV=["attackIV","defenseIV","staminaIV"].every(key=>{
+    const value=pokemon[key];
+    return value!==undefined&&value!==null&&String(value).trim()!==""&&Number.isFinite(Number(value));
+   });
    keys.forEach(key=>{
-    let value=key==="ivTotal"?getIVTotal(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV):key==="ivPercent"?calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV):pokemon[key];
+    let value=key==="ivTotal"?(hasCompleteIV?getIVTotal(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV):null):key==="ivPercent"?(hasCompleteIV?calculateIV(pokemon.attackIV,pokemon.defenseIV,pokemon.staminaIV):null):pokemon[key];
     if(value===undefined||value===null){row[key]=null;return;}
     if(Array.isArray(value))value=value.join(", ");
     else if(typeof value==="object")value=JSON.stringify(value);
-    if(numericKeys.has(key)){if(typeof value==="string")value=value.replace(/%$/,"").trim();const number=Number(value);row[key]=Number.isFinite(number)?number:null;}
-    else row[key]=value;
+    if(numericKeys.has(key)){
+     if(typeof value==="string"){value=value.replace(/%$/,"").trim();if(value===""){row[key]=null;return;}}
+     const number=Number(value);
+     row[key]=Number.isFinite(number)?number:null;
+    }else row[key]=value;
    });
    return row;
   });
